@@ -858,14 +858,18 @@ test("the styled images scale their width and let the height follow", () => {
   }
 });
 
-test("the home page hero says what the tool is and who it is for in one line", () => {
+test("the home page hero names price-volume-mix (PVM) analysis above the headline", () => {
   const html = readPage("index.html");
   const copy = html.indexOf('<div class="copy">');
   assert.ok(copy !== -1, 'index.html has no <div class="copy"> in the hero: keep the hero copy column');
-  const lines = [...html.slice(copy, html.indexOf("</div>", copy)).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((match) => collapseSpaces(match[1]));
+  const heading = html.indexOf("<h1", copy);
+  const beforeHeading = html.slice(copy + '<div class="copy">'.length, heading);
+  const texts = [...beforeHeading.matchAll(/<([a-z][a-z0-9]*)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(
+    (match) => collapseSpaces(match[2]),
+  );
   assert.ok(
-    lines.includes("Price-volume-mix (PVM) analysis for finance, FP&amp;A and sales operations."),
-    'index.html hero has no line reading "Price-volume-mix (PVM) analysis for finance, FP&amp;A and sales operations.": restore <p class="for"> with that sentence',
+    texts.includes("Price-volume-mix (PVM) analysis"),
+    'index.html hero has no element reading Price-volume-mix (PVM) analysis before the h1: restore <p class="eyebrow">Price-volume-mix (PVM) analysis</p> above the headline',
   );
 });
 

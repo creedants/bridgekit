@@ -6,71 +6,65 @@
 .narrow > * { max-width: 42rem; }
 
 .narrow > .boxed,
-.narrow > .shot { max-width: 60rem; }
+.narrow > .shot { max-width: 52rem; }
 
-article { padding-block: var(--sp-5) var(--section); }
+article { padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(4rem, 8vw, 6.5rem); }
 
-article .sub { margin-top: var(--sp-2); font-size: var(--fs-lead); line-height: 1.5; letter-spacing: var(--ls-lead); color: var(--plum-2); text-wrap: balance; }
+article h1 { font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
 
-article .date { margin-top: var(--sp-2); font-size: var(--fs-small); letter-spacing: var(--ls-small); color: var(--plum-2); }
+article h1::before { content: ""; display: block; width: 3rem; height: 0.375rem; margin-bottom: 1.5rem; background: var(--sun); }
 
-article .date + .sub { margin-top: var(--sp-1); }
+article .sub { margin-top: 1.25rem; font-size: 1.3125rem; line-height: 1.5; color: var(--plum-2); }
 
-article h2 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-doc-section); letter-spacing: var(--ls-doc-section); }
+article .date { margin-top: 1rem; font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 0.8125rem; color: var(--plum-2); }
 
-article h3 { margin: var(--sp-4) 0 var(--sp-1); }
+article .date + .sub { margin-top: 0.75rem; }
+
+article h2 { margin: 3rem 0 0.75rem; font-size: clamp(1.375rem, 2.2vw, 1.75rem); }
+
+article h3 { margin: 2rem 0 0.5rem; font-size: 1.25rem; }
 
 article p,
 article ul,
 article ol,
-article dl { margin: 0 0 var(--sp-2); }
+article dl { margin: 0 0 1rem; }
 
 article ul,
 article ol { padding-left: 1.25rem; }
 
-article li { margin-bottom: var(--sp-1); padding-left: 0.25rem; }
+article li { margin-bottom: 0.5rem; padding-left: 0.25rem; }
 
 article li::marker { color: var(--plum-2); }
 
 article b,
-article strong { font-weight: 500; }
+article strong { font-weight: 600; }
 
-article dt { margin-top: var(--sp-3); font-weight: 500; }
+article dt { margin-top: 1.25rem; font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 0.9375rem; font-weight: 600; }
 
-article dd { margin: 0; }
+article dd { margin: 0.25rem 0 0; }
 
-code { padding: 0.1em 0.35em; background: #f6eef4; font-family: inherit; font-size: var(--fs-small); letter-spacing: var(--ls-small); }
+code { padding: 0.1em 0.35em; border-radius: 3px; background: #f6eef4; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8em; }
 
-.boxed { margin: var(--sp-3) 0; border: 1px solid var(--blush); overflow-x: auto; }
+.boxed { margin: 1.25rem 0 1.75rem; border: 1px solid var(--blush); border-radius: 6px; overflow-x: auto; }
 
-table { width: 100%; border-collapse: collapse; }
+table { width: 100%; border-collapse: collapse; font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 0.875rem; line-height: 1.45; }
 
-.boxed table { font-size: var(--fs-card); line-height: 1.5; letter-spacing: var(--ls-card); }
+th,
+td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--blush); text-align: left; vertical-align: top; }
 
-.boxed code,
-.boxed th { font-size: var(--fs-card-small); letter-spacing: var(--ls-card-small); }
-
-.boxed th,
-.boxed td { padding: 0.7rem var(--sp-2); border-bottom: 1px solid var(--blush); text-align: left; vertical-align: top; }
-
-.boxed th { background: #fbf7fa; color: var(--plum-2); font-weight: 500; }
+th { background: #fbf7fa; color: var(--plum-2); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 
 .boxed tr:last-child td { border-bottom: 0; }
 
-.boxed .num { text-align: right; white-space: nowrap; }
+.num { text-align: right; white-space: nowrap; }
 
-tr.total td { border-top: 1px solid var(--plum-2); font-weight: 500; }
+tr.total td { border-top: 1px solid var(--plum-2); font-weight: 600; }
 
-td.flag { color: #a1211f; font-weight: 500; }
+td.flag { color: #a1211f; font-weight: 600; }
 
-.shot { margin: var(--sp-2) 0 var(--sp-3); border: 1px solid var(--blush); }
+.shot { margin: 1rem 0 1.5rem; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px rgba(66, 32, 61, 0.1), 0 12px 32px -12px rgba(66, 32, 61, 0.3); }
 
 .shot picture,
 .shot img { display: block; }
 
 .gallery img { display: block; width: 100%; height: auto; }
-
-@media (max-width: 40rem) {
-  .boxed th,
-  .boxed td { padding-inline: 0.7rem; }
-}
