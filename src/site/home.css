@@ -171,7 +171,7 @@ footer { padding-block: var(--sp-4); border-top: 1px solid var(--blush); }
 
 .home .second { margin-top: var(--sp-1); color: var(--ink-2); text-wrap: balance; }
 
-.home .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.home .actions { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 
 .home .actions .button { min-height: 3rem; }
 
