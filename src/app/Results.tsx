@@ -291,7 +291,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
                   </tbody>
                 </table>
                 <p className="hint">
-                  The rest is in “New configurations”; see the Unmatched tab. {t.sharesNote}
+                  What did not match exactly is in “New configurations”; see the Unmatched tab. {t.sharesNote}
                 </p>
                 <p className="hint">
                   New configurations sold in the current period but not the prior one. Discontinued configurations sold in

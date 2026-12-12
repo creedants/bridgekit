@@ -1080,7 +1080,7 @@ test("the price line says which sales count, with the share the page gives as ma
     }, name);
     assert.ok(Math.abs(bar - 200 / 3) < 1e-6, `${name}: the bar is ${bar}% wide`);
     assert.equal(html.split("Only exact matches count as price.").length, 2, `${name}: the page says it twice`);
-    assert.ok(html.includes("The rest is in “New configurations”; see the Unmatched tab."), `${name}: the note under the match table lost its rest`);
+    assert.ok(html.includes("What did not match exactly is in “New configurations”; see the Unmatched tab."), `${name}: the note under the match table does not identify what did not match`);
   }
 
   // A margin bridge shares out margin, so its explanation may not speak of sales.
