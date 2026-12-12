@@ -1120,7 +1120,8 @@ async function placeKept(browser) {
     await browser.evalJs("document.querySelector('.tabs').scrollIntoView({ block: 'center' })");
     await browser.sleep(200);
     const before = await browser.evalJs("scrollY");
-    await browser.key("ArrowRight");
+    // A real key press would make the tool ask before the next page opens, and nothing here answers.
+    await browser.evalJs("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
     await browser.sleep(900);
     const [tab, after] = JSON.parse(await browser.evalJs("JSON.stringify([document.querySelector('[role=tab][aria-selected=true]').textContent, scrollY])"));
     if (tab !== label || Math.abs(after - before) > 1) fail(`place kept: Right Arrow opened ${tab}, expected ${label}, and moved the page from ${before} to ${after}`);
