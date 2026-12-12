@@ -2867,7 +2867,7 @@ const HOME = { path: "/", ready: "!!document.querySelector('.stage .water.full .
  * @property {string} name  File stem in public/img.
  * @property {Page} page  Loaded once for a run of consecutive pictures of the same page.
  * @property {readonly [number, number]} size  Viewport.
- * @property {string} [crop]  Selector of the parts to show. The picture is the smallest box around them, at device scale 2. Without it the picture is the viewport at scale 1.
+ * @property {string} [crop]  Selector of the parts to show. The picture is the box around them with a small margin, at device scale 2. Without it the picture is the viewport at scale 1.
  * @property {(browser: Awaited<ReturnType<typeof open>>) => Promise<void>} show  Brings the loaded page to what this picture shows. Fails on a wrong state.
  * @property {number | null} avifBytes  null: PNG only. Otherwise also writes <name>.avif, which must stay under this size.
  */

@@ -21,12 +21,12 @@ const PUBLIC_PAGES = [
 
 /** The home page colors the tool also has. styles.css uses the tool's role names for them, never these. */
 const BRAND = ["--ink", "--paper", "--blue", "--lime", "--ink-text", "--ink-rule", "--ink-line", "--paper-text", "--paper-rule", "--paper-wash"];
-/** Every brand color, tint and shade of the looks before this one, with their chart and error colors. The first look's blue is in use, so it is not here. */
+/** Brand colors, tints and shades of the looks before this one that are no longer in use, with their chart and error colors. */
 const OLD_PALETTE = [
   "#f4bf3a", "#42203d", "#6a4b64", "#e7d3e2", "#faf6f9", "#9c8196", "#7a5f73", "#33182f", "#f6edf4", "#f0e6ee", "#fff6e0",
   "#1f0d1c", "#2a1227", "#4a2444", "#a99a8c", "#dccfbf", "#ddd1c0", "#f7f2ea", "#fbf8f3", "#f6eef4", "#fbf7fa", "#e6c366",
   "#183b7a", "#eaf0fa", "#14181f", "#4a5360", "#dde1e6", "#c4cad3", "#f5f6f8", "#e6e9ed",
-  "#2a78d6", "#e34948", "#6b7480", "#a1211f", "#fdf0ef", "#f6fbd9",
+  "#2a78d6", "#e34948", "#6b7480", "#a1211f", "#fdf0ef", "#f6fbd9", "#173a78", "#f1f4f0",
 ];
 
 /** The custom properties declared in every top-level `selector { ... }` block of a stylesheet. */

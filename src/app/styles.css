@@ -203,8 +203,8 @@ button.action { justify-content: center; }
 
 .placeholder { margin-top: 20vh; text-align: center; }
 
-/* 8.25em, 124px as a rule, holds an eight-digit signed change on one line; a narrower column splits the figure. */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.25em, 1fr)); gap: 0 16px; margin-bottom: 12px; border-block: 1px solid var(--line); }
+/* 9em, 126px at normal text size, holds an eight-digit signed change on one line; a narrower column splits the figure. */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0 16px; margin-bottom: 12px; border-block: 1px solid var(--line); }
 .kpi { padding: 10px 0 12px; min-width: 0; }
 .kpi-label, .kpi-note { color: var(--text-2); }
 .kpi-value { font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -0.025em; min-width: 0; overflow-wrap: anywhere; }

@@ -148,7 +148,7 @@ body:has(#by-model:checked) .read .model { display: block !important; }
 .pick input:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 /* The ring goes around the whole label, so the radio has none of its own. */
 .pick input:focus { outline: 0; }
-/* Enlarged text: the name takes a row of its own, so the two choices stay side by side. */
+/* Enlarged text: the name takes a row of its own and leaves the line to the two choices. */
 @container controls (max-width: 34em) { .pick > span { flex-basis: 100%; } }
 
 /*

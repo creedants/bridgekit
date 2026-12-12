@@ -1575,13 +1575,18 @@ test("a calculation folds the setup, and Edit setup opens and folds it again wit
   }
 });
 
-test("a changed setup stays open until it is calculated, and folding loses nothing entered", async () => {
+test("a changed setup stays open until it is calculated, and folding keeps its attribute order and the filter's search text", async () => {
   const raw = await openDatabase();
   const mounted = await mountApp("?sample=1000", queued(raw));
   const search = () => harnessNodes(mounted.container, "INPUT").find((node) => node.getAttribute("aria-label") === "Search values");
+  const order = () => harnessNodes(harnessByClass(mounted.container, "levels")[0], "LI").map((level) => level.textContent);
   try {
     await waitForSampleRun(mounted);
     await act(mounted, buttonNamed(mounted, "Edit setup"), "click");
+    const [first, second, ...rest] = order().map((level) => level.slice(1));
+    await act(mounted, harnessNodes(mounted.container, "BUTTON").find((node) => node.getAttribute("aria-label") === "Move down"), "click");
+    const moved = order();
+    assert.deepEqual(moved.map((level) => level.slice(1)), [second, first, ...rest], "Move down swaps the first two attributes");
     await addFilter(mounted, "customer");
     await mounted.until(() => search() !== undefined, "the filter's search box");
     assert.ok(!asideOf(mounted).hasAttribute("hidden"), "a changed setup is open");
@@ -1600,6 +1605,7 @@ test("a changed setup stays open until it is calculated, and folding loses nothi
     await mounted.until(() => asideOf(mounted).hasAttribute("hidden"), "the new bridge to fold the setup");
     assert.equal(search(), box, "the folded setup keeps the very search box the visitor typed in");
     assert.equal(box.value, "C000");
+    assert.deepEqual(order(), moved, "and the attribute order");
   } finally {
     await mounted.unmount();
   }

@@ -24,7 +24,7 @@ test("a failure opens a folded setup and leaves an open one open", () => {
   assert.equal(after(calculated, current, toggle, failed), "open");
 });
 
-test("a changed setup opens, and cannot be folded until a calculation succeeds", () => {
+test("a changed setup opens, and cannot be folded while it differs from the result", () => {
   assert.equal(after(calculated, current, changed), "required");
   assert.equal(after(calculated, current, toggle, changed, toggle, failed), "required");
   assert.equal(after(calculated, current, toggle, changed, calculated, current), "folded");
