@@ -44,7 +44,7 @@
             <p class="lead">Price, volume, and a mix step for every product attribute, in one bridge.</p>
           </div>
           <div class="act">
-            <a class="cta" href="/app/?sample"><span class="full">Try it with sample data</span><span class="model">Open full sample</span> <span aria-hidden="true">→</span></a>
+            <a class="cta" href="/app/?sample"><span class="full">Try it with sample data</span><span class="model" hidden>Open full sample</span> <span aria-hidden="true">→</span></a>
             <p>Free. No account. Your file stays in your browser.</p>
           </div>
         </div>
@@ -52,7 +52,8 @@
         <section aria-label="Compare the two sample bridges">
           <div class="controls">
             <div class="summary"><span>Sample sales · 2025 to 2026</span><strong>+12,541,278 <small>(+21.7%)</small></strong></div>
-            <div class="pick" role="radiogroup" aria-label="Like-for-like price by grouping">
+            <p class="summary fixed"><span>Like-for-like price · Full configuration</span> <strong>+1,026,258</strong></p>
+            <div class="pick" hidden role="radiogroup" aria-label="Like-for-like price by grouping">
               <span>Like-for-like price</span>
               <label><span><input type="radio" name="group" id="by-full" value="full" autocomplete="off" checked />Full configuration</span><strong>+1,026,258</strong></label>
               <label><span><input type="radio" name="group" id="by-model" value="model" autocomplete="off" />Model only</span><strong>+3,269,836</strong></label>
@@ -60,36 +61,36 @@
           </div>
           <div class="plot">
             <div class="water full" role="list" aria-label="Cumulative change in sales from zero">
-              <div class="tick" aria-hidden="true" style="bottom: 0%"><span>0</span></div>
-              <div class="tick" aria-hidden="true" style="bottom: 26.66667%"><span>4M</span></div>
-              <div class="tick" aria-hidden="true" style="bottom: 53.33333%"><span>8M</span></div>
-              <div class="tick" aria-hidden="true" style="bottom: 80%"><span>12M</span></div>
-              <div role="listitem" class="col price" style="--lo: 0%; --hi: 6.84172%; --span: 6.84172%; --to: 6.84172%"><span class="cat">Price</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+1.03M</span><span class="sr">+1,026,258</span></span></div>
-              <div role="listitem" class="col" style="--lo: 6.84172%; --hi: 39.13193%; --span: 32.29021%; --to: 39.13193%"><span class="cat">Volume</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+4.84M</span><span class="sr">+4,843,531</span></span></div>
-              <div role="listitem" class="col" style="--lo: 39.13193%; --hi: 46.74031%; --span: 7.60839%; --to: 46.74031%"><span class="cat">Model mix</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+1.14M</span><span class="sr">+1,141,258</span></span></div>
-              <div role="listitem" class="col" style="--lo: 46.74031%; --hi: 52.23141%; --span: 5.4911%; --to: 52.23141%"><span class="cat">Finish mix</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+823.7K</span><span class="sr">+823,665</span></span></div>
-              <div role="listitem" class="col" style="--lo: 52.23141%; --hi: 67.19578%; --span: 14.96437%; --to: 67.19578%"><span class="cat">Color mix</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+2.24M</span><span class="sr">+2,244,655</span></span></div>
-              <div role="listitem" class="col down" style="--lo: 66.57101%; --hi: 67.19578%; --span: 0.62477%; --to: 66.57101%"><span class="cat">Material mix</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">−93.7K</span><span class="sr">−93,715</span></span></div>
-              <div role="listitem" class="col" style="--lo: 66.57101%; --hi: 90.01903%; --span: 23.44801%; --to: 90.01903%"><span class="cat">New</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+3.52M</span><span class="sr">+3,517,202</span></span></div>
-              <div role="listitem" class="col down" style="--lo: 83.60852%; --hi: 90.01903%; --span: 6.41051%; --to: 83.60852%"><span class="cat">Discontinued</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">−961.6K</span><span class="sr">−961,576</span></span></div>
-              <div role="listitem" class="col last" style="--lo: 0%; --hi: 83.60852%; --span: 83.60852%; --to: 83.60852%"><span class="cat">Change</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+12.54M</span><span class="sr">+12,541,278</span></span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 0%"><span>0</span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 26.66667%"><span>4M</span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 53.33333%"><span>8M</span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 80%"><span>12M</span></div>
+              <div role="listitem" class="col price" style="--lo: 0%; --hi: 6.84172%; --span: 6.84172%; --to: 6.84172%"><span class="cat">Price</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+1.03M</span><span class="sr">+1,026,258</span></span></div>
+              <div role="listitem" class="col" style="--lo: 6.84172%; --hi: 39.13193%; --span: 32.29021%; --to: 39.13193%"><span class="cat">Volume</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+4.84M</span><span class="sr">+4,843,531</span></span></div>
+              <div role="listitem" class="col" style="--lo: 39.13193%; --hi: 46.74031%; --span: 7.60839%; --to: 46.74031%"><span class="cat">Model mix</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+1.14M</span><span class="sr">+1,141,258</span></span></div>
+              <div role="listitem" class="col" style="--lo: 46.74031%; --hi: 52.23141%; --span: 5.4911%; --to: 52.23141%"><span class="cat">Finish mix</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+823.7K</span><span class="sr">+823,665</span></span></div>
+              <div role="listitem" class="col" style="--lo: 52.23141%; --hi: 67.19578%; --span: 14.96437%; --to: 67.19578%"><span class="cat">Color mix</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+2.24M</span><span class="sr">+2,244,655</span></span></div>
+              <div role="listitem" class="col down" style="--lo: 66.57101%; --hi: 67.19578%; --span: 0.62477%; --to: 66.57101%"><span class="cat">Material mix</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">−93.7K</span><span class="sr">−93,715</span></span></div>
+              <div role="listitem" class="col" style="--lo: 66.57101%; --hi: 90.01903%; --span: 23.44801%; --to: 90.01903%"><span class="cat">New</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+3.52M</span><span class="sr">+3,517,202</span></span></div>
+              <div role="listitem" class="col down" style="--lo: 83.60852%; --hi: 90.01903%; --span: 6.41051%; --to: 83.60852%"><span class="cat">Discontinued</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">−961.6K</span><span class="sr">−961,576</span></span></div>
+              <div role="listitem" class="col last" style="--lo: 0%; --hi: 83.60852%; --span: 83.60852%; --to: 83.60852%"><span class="cat">Change</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+12.54M</span><span class="sr">+12,541,278</span></span></div>
             </div>
-            <div class="water model" role="list" aria-label="Cumulative change in sales from zero">
-              <div class="tick" aria-hidden="true" style="bottom: 0%"><span>0</span></div>
-              <div class="tick" aria-hidden="true" style="bottom: 26.66667%"><span>4M</span></div>
-              <div class="tick" aria-hidden="true" style="bottom: 53.33333%"><span>8M</span></div>
-              <div class="tick" aria-hidden="true" style="bottom: 80%"><span>12M</span></div>
-              <div role="listitem" class="col price" style="--lo: 0%; --hi: 21.79891%; --span: 21.79891%; --to: 21.79891%"><span class="cat">Price</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+3.27M</span><span class="sr">+3,269,836</span></span></div>
-              <div role="listitem" class="col" style="--lo: 21.79891%; --hi: 54.08911%; --span: 32.29021%; --to: 54.08911%"><span class="cat">Volume</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+4.84M</span><span class="sr">+4,843,531</span></span></div>
-              <div role="listitem" class="col" style="--lo: 54.08911%; --hi: 61.6975%; --span: 7.60839%; --to: 61.6975%"><span class="cat">Model mix</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+1.14M</span><span class="sr">+1,141,258</span></span></div>
-              <div role="listitem" class="col" style="--lo: 61.6975%; --hi: 83.60852%; --span: 21.91102%; --to: 83.60852%"><span class="cat">New</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+3.29M</span><span class="sr">+3,286,653</span></span></div>
-              <div role="listitem" class="col zero" style="--lo: 83.60852%; --hi: 83.60852%; --span: 0%; --to: 83.60852%"><span class="cat">Discontinued</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">0</span><span class="sr">0</span></span></div>
-              <div role="listitem" class="col last" style="--lo: 0%; --hi: 83.60852%; --span: 83.60852%; --to: 83.60852%"><span class="cat">Change</span><span class="track"><i></i></span><span class="val"><span aria-hidden="true">+12.54M</span><span class="sr">+12,541,278</span></span></div>
+            <div class="water model" hidden role="list" aria-label="Cumulative change in sales from zero">
+              <div class="tick" hidden aria-hidden="true" style="bottom: 0%"><span>0</span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 26.66667%"><span>4M</span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 53.33333%"><span>8M</span></div>
+              <div class="tick" hidden aria-hidden="true" style="bottom: 80%"><span>12M</span></div>
+              <div role="listitem" class="col price" style="--lo: 0%; --hi: 21.79891%; --span: 21.79891%; --to: 21.79891%"><span class="cat">Price</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+3.27M</span><span class="sr">+3,269,836</span></span></div>
+              <div role="listitem" class="col" style="--lo: 21.79891%; --hi: 54.08911%; --span: 32.29021%; --to: 54.08911%"><span class="cat">Volume</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+4.84M</span><span class="sr">+4,843,531</span></span></div>
+              <div role="listitem" class="col" style="--lo: 54.08911%; --hi: 61.6975%; --span: 7.60839%; --to: 61.6975%"><span class="cat">Model mix</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+1.14M</span><span class="sr">+1,141,258</span></span></div>
+              <div role="listitem" class="col" style="--lo: 61.6975%; --hi: 83.60852%; --span: 21.91102%; --to: 83.60852%"><span class="cat">New</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+3.29M</span><span class="sr">+3,286,653</span></span></div>
+              <div role="listitem" class="col zero" style="--lo: 83.60852%; --hi: 83.60852%; --span: 0%; --to: 83.60852%"><span class="cat">Discontinued</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">0</span><span class="sr">0</span></span></div>
+              <div role="listitem" class="col last" style="--lo: 0%; --hi: 83.60852%; --span: 83.60852%; --to: 83.60852%"><span class="cat">Change</span><span class="track"><i></i></span> <span class="val"><span hidden aria-hidden="true">+12.54M</span><span class="sr">+12,541,278</span></span></div>
             </div>
           </div>
           <div class="read">
             <h2>What counts as the same product?</h2>
-            <p><span class="full">Model, finish, color and material must all match. A shift toward a more expensive finish counts as mix.</span><span class="model">Only the model has to match. Selling more of a premium finish can lift the average price even if neither finish changes price.</span></p>
+            <p><span class="full">Model, finish, color and material must all match. A shift toward a more expensive finish counts as mix.</span><span class="model" hidden>Only the model has to match. Selling more of a premium finish can lift the average price even if neither finish changes price.</span></p>
           </div>
         </section>
       </div>
@@ -104,17 +105,17 @@
         <p class="source">Sample data (made-up configuration sales) · 1,000,000 rows · 13 columns</p>
       </div>
       <table>
-        <caption>Sample sales · <span class="full">Full configuration</span><span class="model">Model only</span></caption>
+        <caption>Sample sales · <span class="full">Full configuration</span><span class="model" hidden>Model only</span></caption>
         <tbody>
           <tr><th scope="row">2025</th><td>Starting sales</td><td>57,908,260</td></tr>
-          <tr class="highlight"><th scope="row">Price</th><td>The change in average price for products sold in both years.</td><td><span class="full">+1,026,258</span><span class="model">+3,269,836</span></td></tr>
+          <tr class="highlight"><th scope="row">Price</th><td>The change in average price for products sold in both years.</td><td><span class="full">+1,026,258</span><span class="model" hidden>+3,269,836</span></td></tr>
           <tr><th scope="row">Volume</th><td>More or fewer units, at last period's average price.</td><td>+4,843,531</td></tr>
           <tr><th scope="row">Model mix</th><td>A different share of units sold for each model.</td><td>+1,141,258</td></tr>
           <tr class="full"><th scope="row">Finish mix</th><td>A change in the mix of finishes within a model.</td><td>+823,665</td></tr>
           <tr class="full"><th scope="row">Color mix</th><td>A change in color mix within the same model and finish.</td><td>+2,244,655</td></tr>
           <tr class="full"><th scope="row">Material mix</th><td>A change in material mix after matching the other attributes.</td><td>−93,715</td></tr>
-          <tr><th scope="row">New</th><td>The premium or discount on products sold only in 2026, measured against their nearest group.</td><td><span class="full">+3,517,202</span><span class="model">+3,286,653</span></td></tr>
-          <tr><th scope="row">Discontinued</th><td>The premium or discount lost on products sold only in 2025, measured against their nearest group.</td><td><span class="full">−961,576</span><span class="model">0</span></td></tr>
+          <tr><th scope="row">New</th><td>The premium or discount on products sold only in 2026, measured against their nearest group.</td><td><span class="full">+3,517,202</span><span class="model" hidden>+3,286,653</span></td></tr>
+          <tr><th scope="row">Discontinued</th><td>The premium or discount lost on products sold only in 2025, measured against their nearest group.</td><td><span class="full">−961,576</span><span class="model" hidden>0</span></td></tr>
           <tr><th scope="row">2026</th><td>Ending sales</td><td>70,449,538</td></tr>
         </tbody>
       </table>
@@ -218,7 +219,7 @@
       </dl>
     </section>
 
-    <div class="exit wrap"><a class="cta" href="/app/?sample"><span class="full">Try it with sample data</span><span class="model">Open full sample</span> <span aria-hidden="true">→</span></a> <a href="/method.html">Read the method</a></div>
+    <div class="exit wrap"><a class="cta" href="/app/?sample"><span class="full">Try it with sample data</span><span class="model" hidden>Open full sample</span> <span aria-hidden="true">→</span></a> <a href="/method.html">Read the method</a></div>
     </main>
 
     <footer>

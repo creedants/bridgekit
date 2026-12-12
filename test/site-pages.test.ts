@@ -391,10 +391,11 @@ test("the home page carries one structured-data block with WebSite and Organizat
 });
 
 test("the home page carries fewer than 750 visible words", () => {
-  // Only one grouping shows at a time, and a screen reader's full amounts stand beside the short ones.
+  // Only one grouping shows at a time, a screen reader's full amounts stand beside the short ones, and the line .fixed holds stands in for the switch.
   const html = readPage("index.html")
     .replace(/<div class="water model"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "")
-    .replace(/<span class="(?:model|sr)">[^<]*<\/span>/g, "");
+    .replace(/<p class="summary fixed">[\s\S]*?<\/p>/, "")
+    .replace(/<span class="(?:model|sr)"[^>]*>[^<]*<\/span>/g, "");
   const words = visibleWordsOf(html);
   assert.ok(words.length < 750, `index.html shows ${words.length} words: cut the page to fewer than 750`);
 });
@@ -1015,7 +1016,7 @@ test("both sample buttons open the sample under either grouping", () => {
   for (const [, href, inner] of buttons) {
     assert.equal(href, "/app/?sample", "a sample button no longer opens /app/?sample");
     // The page shows its own setup, so the button says which bridge opens when the page is on Model only.
-    assert.match(inner, /<span class="full">Try it with sample data<\/span><span class="model">Open full sample<\/span>/);
+    assert.match(inner, /<span class="full">Try it with sample data<\/span><span class="model" hidden>Open full sample<\/span>/);
   }
 });
 
@@ -1027,7 +1028,7 @@ function homeRules(): Array<{ selector: string; body: string }> {
 
 test("the grouping switch is two native radios and starts on the full configuration", () => {
   const html = readPage("index.html");
-  const group = /<div class="pick" role="radiogroup" aria-label="([^"]+)">([\s\S]*?)<\/div>/.exec(html);
+  const group = /<div class="pick" hidden role="radiogroup" aria-label="([^"]+)">([\s\S]*?)<\/div>/.exec(html);
   assert.ok(group, "index.html has no named radio group");
   const radios = [...group[2].matchAll(/<label>[\s\S]*?<input type="radio" ([^>]*)\/>([^<]+)<\/span><strong>([^<]+)<\/strong><\/label>/g)];
   assert.deepEqual(radios.map((radio) => radio[2]), ["Full configuration", "Model only"], "the switch does not offer the two groupings by name");
@@ -1048,6 +1049,38 @@ test("a browser without :has() shows one complete grouping", () => {
   for (const { selector } of rules.filter((rule) => /\.full\b/.test(rule.selector) && /display:\s*none/.test(rule.body))) {
     assert.ok(selector.includes(":has(#by-model:checked)"), `src/site/home.css hides the full grouping with "${selector}", which a browser without :has() would apply`);
   }
+});
+
+/** The page as a browser shows it when none of its styles arrive: every element but the hidden ones. */
+function withoutStyles(html: string): string {
+  const kept: string[] = [];
+  let hiddenIn = 0;
+  for (const [part, close, name, attributes] of html.matchAll(/<(\/?)([a-z][a-z0-9]*)((?:\s[^<>]*)?)>|<!--[\s\S]*?-->|[^<]+/gi)) {
+    const leaf = !name || /^(?:area|br|hr|img|input|link|meta|source)$/i.test(name) || part.endsWith("/>");
+    if (hiddenIn > 0) {
+      if (!leaf) hiddenIn += close ? -1 : 1;
+    } else if (name && !close && /\shidden(?=[\s=/]|$)/.test(attributes)) {
+      if (!leaf) hiddenIn = 1;
+    } else kept.push(part);
+  }
+  assert.equal(hiddenIn, 0, "a hidden element of the page is never closed");
+  return kept.join("");
+}
+
+test("without its styles the home page shows one labelled bridge whose steps add up", () => {
+  const html = withoutStyles(readPage("index.html"));
+  assert.ok(!html.includes('class="model"') && !html.includes('class="water model"'), "index.html shows Model only content that nothing but a style hides");
+  assert.ok(!textOf(html).includes("Model only") && !html.includes("<input"), "index.html offers the grouping switch without the styles that make it work");
+
+  const amount = (text: string) => Number(text.replace("−", "-").replace(/[+,]/g, ""));
+  const bars = [...html.matchAll(/<div role="listitem"[^>]*>([\s\S]*?)<\/div>/g)].map((bar) => /^(.+) ([+−]?[\d,]+)$/.exec(textOf(bar[1])));
+  assert.equal(bars.length, 9, `index.html shows ${bars.length} bars: the full configuration has eight steps and the change`);
+  const steps = bars.map((bar) => [bar?.[1], amount(bar?.[2] ?? "")] as const);
+  assert.equal(steps.slice(0, -1).reduce((sum, [, value]) => sum + value, 0), steps[8][1], "the steps that show do not add up to the change");
+
+  const labels = [...html.matchAll(/<p class="summary fixed">([\s\S]*?)<\/p>/g)].map((label) => textOf(label[1]));
+  assert.deepEqual(labels, [`Like-for-like price · Full configuration ${pageAmount(steps[0][1])}`], "the bridge has no label that names its grouping and its price step");
+  assert.ok(html.includes('<caption>Sample sales · <span class="full">Full configuration</span></caption>'), "the table does not name the grouping it shows");
 });
 
 const AI_WORKSPACE_BUILDS = [true, false].flatMap((ai) =>
@@ -1239,16 +1272,16 @@ function barsOf(html: string, kind: "full" | "model"): { bars: Bar[]; ticks: Arr
   const number = (style: string, name: string) => Number(new RegExp(`--${name}: ([\\d.]+)%`).exec(style)?.[1] ?? NaN);
   return {
     bars: [
-      ...body.matchAll(/<div role="listitem" class="col[^"]*" style="([^"]*)"><span class="cat">([^<]+)<\/span><span class="track"><i><\/i><\/span><span class="val"><span aria-hidden="true">([^<]+)<\/span><span class="sr">([^<]+)<\/span><\/span><\/div>/g),
+      ...body.matchAll(/<div role="listitem" class="col[^"]*" style="([^"]*)"><span class="cat">([^<]+)<\/span><span class="track"><i><\/i><\/span> <span class="val"><span hidden aria-hidden="true">([^<]+)<\/span><span class="sr">([^<]+)<\/span><\/span><\/div>/g),
     ].map(([, style, label, short, exact]) => ({
       label, short, exact, lo: number(style, "lo"), hi: number(style, "hi"), span: number(style, "span"), to: number(style, "to"),
     })),
-    ticks: [...body.matchAll(/class="tick" aria-hidden="true" style="bottom: ([\d.]+)%"><span>([^<]+)</g)].map((match) => [Number(match[1]), match[2]]),
+    ticks: [...body.matchAll(/class="tick" hidden aria-hidden="true" style="bottom: ([\d.]+)%"><span>([^<]+)</g)].map((match) => [Number(match[1]), match[2]]),
   };
 }
 
 /** Keeps what one side of the switch shows. */
-const sideOf = (html: string, kind: "full" | "model") => html.replace(new RegExp(`<(span|tr) class="${kind === "full" ? "model" : "full"}">[\\s\\S]*?</\\1>`, "g"), "");
+const sideOf = (html: string, kind: "full" | "model") => html.replace(new RegExp(`<(span|tr) class="${kind === "full" ? "model" : "full"}"[^>]*>[\\s\\S]*?</\\1>`, "g"), "");
 
 function articleTable(html: string, heading: string): { full: Array<[string, string]>; model: Array<[string, string]> } {
   const table = new RegExp(`<th>${heading}</th>[\\s\\S]*?<tbody>([\\s\\S]*?)</tbody>`).exec(html);

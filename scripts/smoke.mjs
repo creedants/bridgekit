@@ -2858,8 +2858,8 @@ const CARD_CSS = `
   .summary { gap: 4px; text-align: right; }
   .summary span { font-size: 20px; }
   .summary strong { font-size: 36px; line-height: 1.15; }
-  .plot { grid-column: 1 / -1; padding: 0 0 0 48px; }
-  .water.full { height: 322px; }
+  .plot { grid-column: 1 / -1; }
+  .water.full { height: 322px; margin: 0 0 0 48px; }
   .tick span { font-size: 17px; }
   .col { font-size: 18px; }
   .val { font-size: 20px; }
