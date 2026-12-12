@@ -180,11 +180,11 @@ fieldset p { margin: 0; }
   .fine-pointer { display: none; }
   .coarse-pointer { display: inline; }
 }
-/* Where the setup sits above the preview rather than beside it, or there is no keyboard. */
-.narrow-pointer { display: none; }
-@media (pointer: coarse), (max-width: 720px) {
-  .wide-pointer { display: none; }
-  .narrow-pointer { display: inline; }
+/* The setup sits beside the preview, and above it on a narrow window. */
+.setup-above { display: none; }
+@media (max-width: 720px) {
+  .setup-beside { display: none; }
+  .setup-above { display: inline; }
 }
 .keep .error { margin: 0; }
 button.action { justify-content: center; }

@@ -1089,10 +1089,11 @@ export function App() {
               <div>
                 {!calculating && (
                   <p className="hint">
-                    <span className="wide-pointer">
-                      First rows of the file. Set up the bridge on the left, then choose Calculate bridge (Ctrl+Enter).
+                    <span className="fine-pointer">
+                      <span className="setup-beside">First rows of the file. Set up the bridge on the left, then choose Calculate bridge (Ctrl+Enter).</span>
+                      <span className="setup-above">First rows of the file. Set up the bridge above, then choose Calculate bridge.</span>
                     </span>
-                    <span className="narrow-pointer">First rows of the file. Set up the bridge above, then choose Calculate bridge.</span>
+                    <span className="coarse-pointer">First rows of the file. Set up the bridge, then choose Calculate bridge.</span>
                   </p>
                 )}
                 <div className="scroll">

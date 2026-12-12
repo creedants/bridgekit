@@ -1697,3 +1697,55 @@ test("one Choose file is on the page at a time: beside the example, then in the 
     await mounted.unmount();
   }
 });
+
+/** The `display` each class ends with in styles.css on a screen of this width and pointer. */
+function displayByClass(screen: { width: number; coarse: boolean }): Map<string, string> {
+  const css = readFileSync(new URL("../src/app/styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const applies = (query: string): boolean => {
+    if (query === "(pointer: coarse)") return screen.coarse;
+    const width = /^\(max-width: (\d+)px\)$/.exec(query);
+    return width !== null && screen.width <= Number(width[1]);
+  };
+  const display = new Map<string, string>();
+  for (const [, query, inside, rule] of css.matchAll(/@media ([^{]+?)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}|([^{}@]+\{[^{}]*\})/g)) {
+    if (query !== undefined && !query.split(",").some((part) => applies(part.trim()))) continue;
+    for (const [, name, value] of (rule ?? inside).matchAll(/(?:^|\})\s*\.([\w-]+)\s*\{\s*display:\s*([\w-]+)/g)) display.set(name, value);
+  }
+  return display;
+}
+
+test("the line over the first rows says where the setup is with a mouse, and names no place or key on a touch screen", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("", queued(raw));
+  try {
+    await mounted.until(() => mounted.container.textContent.includes("What the file should look like"), "the start screen");
+    await mounted.dispatchPaste(PASTED);
+    await mounted.until(() => harnessByClass(mounted.container, "dense").length === 1, "the first rows");
+    const line = harnessByClass(mounted.container, "hint").find((node) => node.textContent.includes("First rows of the file."));
+    assert.ok(line, "a line stands over the first rows");
+
+    const read = (node: HarnessElement, display: Map<string, string>): string => {
+      const names = (node.getAttribute?.("class") ?? "").split(" ");
+      if (names.some((name) => display.get(name) === "none")) return "";
+      return node.childNodes.some((child) => child.nodeType === 1)
+        ? node.childNodes.map((child) => read(child as HarnessElement, display)).join("")
+        : node.textContent;
+    };
+    for (const width of [360, 390, 720, 721, 1024, 1440]) {
+      assert.equal(
+        read(line, displayByClass({ width, coarse: true })),
+        "First rows of the file. Set up the bridge, then choose Calculate bridge.",
+        `on a ${width}px touch screen`,
+      );
+      assert.equal(
+        read(line, displayByClass({ width, coarse: false })),
+        width > 720
+          ? "First rows of the file. Set up the bridge on the left, then choose Calculate bridge (Ctrl+Enter)."
+          : "First rows of the file. Set up the bridge above, then choose Calculate bridge.",
+        `at ${width}px with a mouse`,
+      );
+    }
+  } finally {
+    await mounted.unmount();
+  }
+});
