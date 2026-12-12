@@ -1,6 +1,6 @@
 /*
   The site's design: colors, type, spacing, header, footer, links, buttons and tables, then the home page's sections.
-  site.css imports this file and adds the reading pages. The sans face and the colors the tool shares repeat in
+  site.css imports this file and adds the reading pages. The two faces and the colors the tool shares repeat in
   src/tokens.css, and public/404.html repeats the values and rules it needs because it is served without a build. Tests keep
   the colors and sizes equal.
 */

@@ -62,7 +62,7 @@ export function PriceChanges(props: { run: Run; query: () => Promise<Query> }) {
                   className="bar"
                   style={{
                     width: `${(b.share / widest) * 100}%`,
-                    background: i < 4 ? "var(--down)" : i === 4 ? "var(--total)" : "var(--up)",
+                    background: i < 4 ? "var(--down)" : i === 4 ? "var(--line-strong)" : "var(--up)",
                   }}
                 />
               </td>

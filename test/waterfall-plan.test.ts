@@ -93,33 +93,33 @@ function rotations(value: unknown, path = "option"): string[] {
   );
 }
 
-/** Width at the 11 px the row names and value labels are drawn in, as labelPlan estimates it. */
-const at11 = (text: string) => text.length * 11 * 0.6;
+/** Width at the 13 px the row names and value labels are drawn in, as labelPlan estimates it. */
+const at13 = (text: string) => text.length * 13 * 0.6;
 
-// Recorded from the chart as it was before phone widths drew rows. 659 px is the main chart at 1440x900
-// and 702 px at 1024x768; both drew every label level. The plan has since gained `layout` and lost
-// `axisRotate: 0`, `valueRotate: 0` and `top: 26`, which a level plan always had; the option is unchanged.
+// Recorded from the chart with 13 px labels. This runner estimates the width of a label, wider than the
+// page measures it, so it needs 760 px to name every step in full where the page needs about 640.
+const WIDE = [770, 900];
 const WIDE_PLAN = {
   layout: "columns",
   axis: ["2025", "Volume", "Mix:\nModel", "Mix:\nFinish", "Mix:\nColor", "Mix:\nMaterial", "Price", "New\nconfigs", "Discont.\nconfigs", "2026"],
   values: VALUES,
 };
 const WIDE_OPTION =
-  '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":0,"textStyle":{"color":"#444","fontSize":12}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"color":"#555","fontSize":11,"interval":0,"lineHeight":14,"rotate":0}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":11},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":52,"cursor":"pointer","emphasis":{"disabled":false},"label":{"show":true,"position":"top","color":"#444","fontSize":11},"data":[{"value":57940000,"itemStyle":{"color":"#111","borderRadius":[2,2,0,0]}},{"value":4812000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":1093000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":823700,"itemStyle":{"color":"#222","borderRadius":2}},{"value":2215000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":93700,"itemStyle":{"color":"#333","borderRadius":2}},{"value":1004000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":3540000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":961600,"itemStyle":{"color":"#333","borderRadius":2}},{"value":70372400,"itemStyle":{"color":"#111","borderRadius":[2,2,0,0]}}]}]}';
+  '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":3,"textStyle":{"color":"#444","fontSize":14}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"color":"#555","fontSize":13,"interval":0,"lineHeight":16,"rotate":0}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":13},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":88,"barCategoryGap":"34%","cursor":"pointer","emphasis":{"disabled":false},"label":{"show":true,"position":"top","color":"#444","fontSize":13},"data":[{"value":57940000,"itemStyle":{"color":"#111"}},{"value":4812000,"itemStyle":{"color":"#222"}},{"value":1093000,"itemStyle":{"color":"#222"}},{"value":823700,"itemStyle":{"color":"#222"}},{"value":2215000,"itemStyle":{"color":"#222"}},{"value":93700,"itemStyle":{"color":"#333"}},{"value":1004000,"itemStyle":{"color":"#222"}},{"value":3540000,"itemStyle":{"color":"#222"}},{"value":961600,"itemStyle":{"color":"#333"}},{"value":70372400,"itemStyle":{"color":"#111"}}]}]}';
 const SLIM_OPTION =
-  '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":0,"textStyle":{"color":"#444","fontSize":12}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"show":false}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":9},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":52,"labelLayout":{"hideOverlap":true},"cursor":"default","emphasis":{"disabled":false},"label":{"show":true,"position":"top","color":"#444","fontSize":9},"data":[{"value":57940000,"itemStyle":{"color":"#111","borderRadius":[2,2,0,0]}},{"value":4812000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":1093000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":823700,"itemStyle":{"color":"#222","borderRadius":2}},{"value":2215000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":93700,"itemStyle":{"color":"#333","borderRadius":2}},{"value":1004000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":3540000,"itemStyle":{"color":"#222","borderRadius":2}},{"value":961600,"itemStyle":{"color":"#333","borderRadius":2}},{"value":70372400,"itemStyle":{"color":"#111","borderRadius":[2,2,0,0]}}]}]}';
+  '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":3,"textStyle":{"color":"#444","fontSize":14}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"show":false}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":10},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":88,"barCategoryGap":"34%","labelLayout":{"hideOverlap":true},"cursor":"default","emphasis":{"disabled":false},"label":{"show":true,"position":"top","color":"#444","fontSize":10},"data":[{"value":57940000,"itemStyle":{"color":"#111"}},{"value":4812000,"itemStyle":{"color":"#222"}},{"value":1093000,"itemStyle":{"color":"#222"}},{"value":823700,"itemStyle":{"color":"#222"}},{"value":2215000,"itemStyle":{"color":"#222"}},{"value":93700,"itemStyle":{"color":"#333"}},{"value":1004000,"itemStyle":{"color":"#222"}},{"value":3540000,"itemStyle":{"color":"#222"}},{"value":961600,"itemStyle":{"color":"#333"}},{"value":70372400,"itemStyle":{"color":"#111"}}]}]}';
 
 test("a desktop-width bridge keeps the label plan it had", () => {
-  for (const width of [659, 702]) assert.deepEqual(labelPlan(LABELS, VALUES, width), WIDE_PLAN, `at ${width} px`);
+  for (const width of WIDE) assert.deepEqual(labelPlan(LABELS, VALUES, width), WIDE_PLAN, `at ${width} px`);
 });
 
 test("a desktop-width bridge draws the chart it drew", () => {
-  for (const width of [659, 702]) assert.equal(JSON.stringify(option(width)), WIDE_OPTION, `at ${width} px`);
-  assert.equal(JSON.stringify(option(659, true)), SLIM_OPTION);
+  for (const width of WIDE) assert.equal(JSON.stringify(option(width)), WIDE_OPTION, `at ${width} px`);
+  assert.equal(JSON.stringify(option(770, true)), SLIM_OPTION);
 });
 
 test("a desktop-width bridge keeps its value labels and tooltips", () => {
-  const drawn = option(659);
+  const drawn = option(770);
   const labels = tenSteps().map((_, dataIndex) => drawn.series[1].label.formatter({ dataIndex }));
   assert.deepEqual(labels, VALUES);
   assert.equal(drawn.tooltip.formatter([{ dataIndex: 0 }]), "<b>2025</b><br/>57,940,000");
@@ -162,11 +162,11 @@ for (const [name, bars] of [
       assert.equal(plan.axis.length, labels.length);
       for (const row of plan.axis) {
         assert.ok(!row.includes("\n"), `"${row}" is on more than one line at ${width} px`);
-        assert.ok(at11(row) <= width * 0.4, `"${row}" is wider than 40% of ${width} px`);
+        assert.ok(at13(row) <= width * 0.4, `"${row}" is wider than 40% of ${width} px`);
       }
       assert.equal(plan.axis[labels.indexOf("Price (like-for-like)")], "Price");
       assert.equal(plan.axis[labels.indexOf("Discontinued configurations")], "Discont. configs");
-      const widest = Math.max(...values.map(at11));
+      const widest = Math.max(...values.map(at13));
       assert.ok(plan.valueRoom >= widest + 4, `value room ${plan.valueRoom} px is short of ${widest} px at ${width} px`);
       assert.equal(plan.height, labels.length * 28 + 40);
 
@@ -183,15 +183,13 @@ for (const [name, bars] of [
         bars.map((_, dataIndex) => drawn.series[1].label.formatter({ dataIndex })),
         values,
       );
-      const totals = drawn.series[1].data.filter((_: unknown, i: number) => bars[i].kind === "total");
-      for (const total of totals) assert.deepEqual(total.itemStyle.borderRadius, [0, 2, 2, 0]);
     }
   });
 }
 
 test("a phone's rows keep the desktop chart's axis floor, bar extents and tooltips", () => {
   const rows = option(343);
-  const columns = option(659);
+  const columns = option(770);
   assert.equal(rows.xAxis.min, columns.yAxis.min);
   assert.deepEqual(rows.series[0], columns.series[0]);
   assert.deepEqual(
@@ -248,12 +246,12 @@ test("a chart label prints the table's reconciled amount, and the bars keep thei
   const shown = roundEffects(result.priorSales, result.currentSales, effects);
   assert.deepEqual(shown.values, [1, 0], "the table no longer shows +1 and 0");
   const bars = steps(result, "2025", "2026", shown);
-  const plan = labelPlan(bars.map((bar) => bar.label), bars.map(valueText), 659);
+  const plan = labelPlan(bars.map((bar) => bar.label), bars.map(valueText), 700);
   const labels = (drawn: Record<string, any>) => bars.map((_, dataIndex) => drawn.series[1].label.formatter({ dataIndex }));
 
-  assert.deepEqual(labels(draw(bars, plan, 659)), ["100", "+1", "0", "101"]);
-  assert.deepEqual(labels(draw(bars, plan, 659, true)), ["100", "+1", "0", "101"]);
-  assert.deepEqual(labels(draw(bars, plan, 659)).slice(1, -1), shown.values.map(signedWhole));
+  assert.deepEqual(labels(draw(bars, plan, 700)), ["100", "+1", "0", "101"]);
+  assert.deepEqual(labels(draw(bars, plan, 700, true)), ["100", "+1", "0", "101"]);
+  assert.deepEqual(labels(draw(bars, plan, 700)).slice(1, -1), shown.values.map(signedWhole));
   // The bar geometry keeps the exact amounts, so a bar still covers the change it drew before.
   assert.deepEqual(bars.map((bar) => bar.value), [100, 0.4, 0.4, result.currentSales]);
   assert.deepEqual(bars.map((bar) => [bar.low, bar.high]), [[0, 100], [100, 100.4], [100.4, result.currentSales], [0, result.currentSales]]);

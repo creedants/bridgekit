@@ -49,7 +49,15 @@ export type LabelPlan =
       height: number;
     };
 
-/** The height of one row: an 11 px line and its bar. */
+/** The text size in the chart, and in a chart too narrow for it across its columns. */
+const TEXT = 13;
+const NARROW_TEXT = 12;
+/** The text size in a small panel, which has a third of the room. */
+const SLIM_TEXT = 10;
+/** The width below which the column names take the smaller size. */
+const NARROW = 640;
+
+/** The height of one row: a line of text and its bar. */
 const ROW = 28;
 
 type Measure = (text: string, fontSize: number) => number;
@@ -94,8 +102,8 @@ export function labelPlan(
   widthPx: number,
   measure: Measure = estimate,
 ): LabelPlan {
-  const valueSize = 11;
-  const axisSize = widthPx < 560 ? 10 : 11;
+  const valueSize = TEXT;
+  const axisSize = widthPx < NARROW ? NARROW_TEXT : TEXT;
   const valueWidth = Math.max(0, ...values.map((value) => measure(value, valueSize)));
   // The value axis takes about the width of the widest value; the rest is shared by the bars.
   const slot = (widthPx - valueWidth - 20) / Math.max(labels.length, 1);
@@ -199,8 +207,8 @@ export function bridgeOption(input: {
     axisLabel: slim
       ? { show: false }
       : rows
-        ? { color: theme.text2, fontFamily: theme.font, fontSize: 11, interval: 0 }
-        : { color: theme.text2, fontSize: width < 560 ? 10 : 11, interval: 0, lineHeight: 14, rotate: 0 },
+        ? { color: theme.text2, fontFamily: theme.font, fontSize: TEXT, interval: 0 }
+        : { color: theme.text2, fontSize: width < NARROW ? NARROW_TEXT : TEXT, interval: 0, lineHeight: 16, rotate: 0 },
   };
   const valueAxis = {
     type: "value",
@@ -209,7 +217,7 @@ export function bridgeOption(input: {
     ...(rows ? { splitNumber: 3 } : {}),
     axisLabel: {
       color: theme.text3,
-      fontSize: slim ? 9 : 11,
+      fontSize: slim ? SLIM_TEXT : TEXT,
       ...(rows ? { hideOverlap: true } : {}),
       formatter: (v: number) => compact(v),
     },
@@ -226,8 +234,8 @@ export function bridgeOption(input: {
       axisPointer: { type: touch() ? "none" : "shadow" },
       backgroundColor: theme.bg,
       borderColor: theme.lineStrong,
-      borderRadius: 0,
-      textStyle: { color: theme.text, fontSize: 12 },
+      borderRadius: 3,
+      textStyle: { color: theme.text, fontSize: 14 },
       formatter: (params: { dataIndex: number }[]) => {
         const bar = bars[params[0].dataIndex];
         const amount = bar.value.toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -256,7 +264,8 @@ export function bridgeOption(input: {
         type: "bar",
         stack: "bridge",
         stackStrategy: stack.strategy,
-        barMaxWidth: 52,
+        barMaxWidth: 88,
+        barCategoryGap: "34%",
         // A small panel has no room to plan; its colliding labels are dropped, and its tooltip has every value.
         labelLayout: slim ? { hideOverlap: true } : undefined,
         cursor: selectable() ? "pointer" : "default",
@@ -266,12 +275,12 @@ export function bridgeOption(input: {
           position: rows ? "right" : "top",
           ...(rows ? { distance: 4 } : {}),
           color: theme.text,
-          fontSize: slim ? 9 : 11,
+          fontSize: slim ? SLIM_TEXT : TEXT,
           formatter: (p: { dataIndex: number }) => (slim ? valueText(bars[p.dataIndex]) : plan.values[p.dataIndex]),
         },
         data: bars.map((bar, index) => ({
           value: stack.extents[index],
-          itemStyle: { color: colors[bar.kind], borderRadius: bar.kind !== "total" ? 2 : rows ? [0, 2, 2, 0] : [2, 2, 0, 0] },
+          itemStyle: { color: colors[bar.kind] },
         })),
       },
     ],
@@ -390,10 +399,10 @@ export function BridgeChart(props: {
     document.addEventListener("touchstart", tapElsewhere, { passive: true });
 
     // A new width can need a new label plan, which this effect draws again; otherwise the chart only resizes.
-    const drawn = JSON.stringify([plan, width < 560]);
+    const drawn = JSON.stringify([plan, width < NARROW]);
     const observer = new ResizeObserver(() => {
       const now = box.clientWidth;
-      if (!slim && JSON.stringify([planAt(now), now < 560]) !== drawn) setRedraws((n) => n + 1);
+      if (!slim && JSON.stringify([planAt(now), now < NARROW]) !== drawn) setRedraws((n) => n + 1);
       else chart.resize();
     });
     observer.observe(element.current);

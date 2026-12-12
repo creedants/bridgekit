@@ -8,7 +8,7 @@ const markup = (value: unknown) =>
   String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 /** The report is a standalone file, so it carries the tool's colours, keyed by tokens.css role name. */
-export const INK = { text: "#10273a", "text-2": "#425968", "text-3": "#566b79", grid: "#dde5e4", "line-strong": "#6b8292" } as const;
+export const INK = { text: "#10273a", "text-2": "#425968", "text-3": "#566b79", grid: "#dde5e4" } as const;
 
 /** Shared measure-specific labels for Movers and the report. */
 const SALES = {
@@ -330,10 +330,10 @@ export function buildReport(input: {
 <title>${markup(t.bridgeTitle)}: ${markup(config.prior)} to ${markup(config.current)}</title>
 <style>
 body{font:14px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:${INK.text};max-width:900px;margin:32px auto;padding:0 20px}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:28px 0 8px}
-p{margin:0 0 10px}.muted{color:${INK["text-3"]};font-size:12px}
+h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:500;line-height:1.15}h1{font-size:30px;letter-spacing:-.03em;margin:0 0 8px}h2{font-size:21px;letter-spacing:-.02em;margin:32px 0 8px}
+p{margin:0 0 10px}.muted{color:${INK["text-3"]}}
 table{border-collapse:collapse;width:100%;margin:0 0 8px}td,th{padding:5px 8px;border-bottom:1px solid ${INK.grid};text-align:left}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:${INK["text-2"]};border-bottom-color:${INK["line-strong"]}}
+th{font-weight:500;color:${INK["text-2"]};border-bottom-color:${INK.text}}
 .n{text-align:right;font-variant-numeric:tabular-nums}tr:first-child td,tr:last-child td{font-weight:600}
 .plain tr td{font-weight:400}img{max-width:100%}
 </style></head><body>
