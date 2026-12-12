@@ -833,8 +833,11 @@ export function App() {
       setSetup(restoredSetup(parsed));
     });
 
+  // One on the page at a time: beside the example on the start screen, in the header on every other.
+  const shown = mainView(phase, engineState);
+  const starting = shown.kind !== "loading" && (shown.kind === "start" || !setup);
   const filePicker = (
-    <label className="button">
+    <label className={starting ? "button primary" : "button"}>
       Choose file
       <input
         type="file"
@@ -849,7 +852,6 @@ export function App() {
   );
 
   const Results = useResultsView(resultsChunk);
-  const shown = mainView(phase, engineState);
   const status = statusLine(
     phase.kind === "reading" ? phase.label : null,
     [...tasks.values()].map((running) => running.label),
@@ -884,7 +886,7 @@ export function App() {
         <span className="status">{status}</span>
         <span className="visually-hidden" aria-live="polite">{spoken}</span>
         <nav>
-          {filePicker}
+          {!starting && filePicker}
           <button disabled={!fresh || busy} onClick={exportWorkbook} aria-label="Export Excel">
             {exporting ? SAVING : <>Export<span className="wide-only"> Excel</span></>}
           </button>
@@ -916,7 +918,7 @@ export function App() {
             {shown.fileLine && <p>{shown.fileLine}</p>}
           </div>
         </main>
-      ) : shown.kind === "start" || !setup ? (
+      ) : starting || !setup ? (
         <main className="empty">
           <h1>Load a sales file</h1>
           <p>

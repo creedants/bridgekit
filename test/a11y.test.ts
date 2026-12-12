@@ -1631,3 +1631,22 @@ test("a calculation that fails opens a folded setup beside its error", async () 
     await mounted.unmount();
   }
 });
+
+test("one Choose file is on the page at a time: beside the example, then in the header once data is loaded", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("", queued(raw));
+  const pickers = () => harnessNodes(mounted.container, "LABEL").filter((node) => node.textContent.startsWith("Choose file"));
+  const header = () => harnessNodes(mounted.container, "HEADER")[0];
+  try {
+    await mounted.until(() => mounted.container.textContent.includes("What the file should look like"), "the start screen");
+    assert.equal(pickers().length, 1, "the start screen has one Choose file");
+    assert.ok(!walk(header()).includes(pickers()[0]), "it is beside the example, not in the header");
+
+    await mounted.dispatchPaste(PASTED);
+    await mounted.until(() => buttonNamed(mounted, "Calculate bridge") !== undefined, "the pasted cells to load");
+    assert.equal(pickers().length, 1, "loaded data has one Choose file before its first result");
+    assert.ok(walk(header()).includes(pickers()[0]), "it is in the header");
+  } finally {
+    await mounted.unmount();
+  }
+});
