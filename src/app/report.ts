@@ -338,10 +338,10 @@ export function buildReport(input: {
 body{font:14px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:${INK.text};max-width:900px;margin:32px auto;padding:0 20px;overflow-wrap:break-word}
 h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:500;line-height:1.15}h1{font-size:30px;letter-spacing:-.03em;margin:0 0 8px}h2{font-size:21px;letter-spacing:-.02em;margin:32px 0 8px}
 p{margin:0 0 10px}.muted{color:${INK["text-3"]}}
-table{border-collapse:collapse;width:100%;margin:0 0 8px}td,th{padding:5px 8px;border-bottom:1px solid ${INK.grid};text-align:left}
+table{border-collapse:collapse;width:100%}td,th{padding:5px 8px;border-bottom:1px solid ${INK.grid};text-align:left}
 th{font-weight:500;color:${INK["text-2"]};border-bottom-color:${INK.text}}
 .n{text-align:right;font-variant-numeric:tabular-nums}tr:first-child td,tr:last-child td{font-weight:600}
-.plain tr td{font-weight:400}img{max-width:100%}.scroll{overflow-x:auto}@media print{.scroll{overflow:visible}}
+.plain tr td{font-weight:400}img{max-width:100%}.scroll{overflow-x:auto;margin:0 0 8px}@media print{.scroll{overflow:visible}}
 </style></head><body>
 <h1>${markup(t.bridgeTitle)}: ${markup(config.prior)} to ${markup(config.current)}</h1>
 <p class="muted">Created ${new Date().toISOString().slice(0, 10)} with PVM Bridge. ${summarySentence}</p>

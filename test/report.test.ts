@@ -397,7 +397,7 @@ test("every report table scrolls by itself, takes keyboard focus and has its hea
       `the ${text} table has no scrolling box named ${text}`,
     );
   }
-  assert.match(html, /\.scroll\{overflow-x:auto\}@media print\{\.scroll\{overflow:visible\}\}/, "the box scrolls on a screen and not on paper");
+  assert.match(html, /\.scroll\{overflow-x:auto;[^}]*\}@media print\{\.scroll\{overflow:visible\}\}/, "the box scrolls on a screen and not on paper");
 });
 
 test("a section lookup rejects a heading that is missing, duplicated or renamed", () => {
