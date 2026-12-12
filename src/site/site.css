@@ -29,7 +29,7 @@ article section + section { border-top: 1px solid var(--paper-rule); }
 .text li:first-child { margin-top: 0; }
 :is(.text, .sub) a { display: inline; min-height: 0; font-size: inherit; }
 /* A link inside a sentence keeps a full-size target under a finger. */
-@media (pointer: coarse) { :is(.text, .sub) a { padding-block: 12px; } }
+@media (pointer: coarse) { :is(.text, .sub) a { padding-block: 13px; } }
 code { padding: .1em .35em; border-radius: 3px; background: var(--paper-wash); font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
 article .exit { padding-block: 0 calc(var(--section) * .75); }
 article .exit .cta { grid-column: 2; justify-self: start; }
