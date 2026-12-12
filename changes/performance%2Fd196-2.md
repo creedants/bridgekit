@@ -1,0 +1,4 @@
+- The public pages stay readable at twice the text size on phones and desktops, and every link and button on them is easy to hit with a finger.
+- The home page shows one complete, labelled bridge in a browser that cannot run its grouping switch, and the opening of each page prints in dark text.
+- On a phone, the tables in the guide, the method page and the price-volume-mix article line their headings up with the figures below them.
+- The privacy page links its claim that your sales file never leaves your computer to the steps for checking it, and so do the terms.

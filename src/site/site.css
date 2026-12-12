@@ -15,7 +15,7 @@ article .stage .links { grid-column: 1 / -1; margin-top: 0; }
 /* Each section has its heading on the left and its text on the right. */
 article :is(section, .exit) { display: grid; grid-template-columns: 1fr 1.9fr; align-items: start; gap: var(--half) var(--gap); padding-block: calc(var(--section) * .75); }
 article section + section { border-top: 1px solid var(--paper-rule); }
-.text { min-width: 0; color: var(--paper-text); }
+.text { min-width: 0; color: var(--paper-text); overflow-wrap: break-word; }
 .text:only-child { grid-column: 1 / -1; }
 .text > * + * { margin-top: 16px; }
 .text > :is(p, ul, ol) { max-width: 34em; }
@@ -28,8 +28,19 @@ article section + section { border-top: 1px solid var(--paper-rule); }
 .text ol > li::before { line-height: 1; }
 .text li:first-child { margin-top: 0; }
 :is(.text, .sub) a { display: inline; min-height: 0; font-size: inherit; }
-/* A link inside a sentence keeps a full-size target under a finger. */
-@media (pointer: coarse) { :is(.text, .sub) a { padding-block: 13px; } }
+.text .line { display: flex; min-height: 44px; margin-top: var(--tight); outline-offset: 0; }
+/*
+  Under a finger a link inside a sentence gets a full-size target, and the ring stays around its words, on the inner span.
+  The links of a worked example stand alone in their cells, so they take the height of the row.
+*/
+@media (pointer: coarse) {
+  :is(.text, .sub) a:has(> span) { padding-block: max(0px, 23px - .625em); }
+  :is(.text, .sub) a:focus-visible:has(> span) { outline: 0; }
+  :is(.text, .sub) a:focus-visible > span { outline: 3px solid var(--blue); }
+  .sub a:focus-visible > span { outline-color: var(--lime); }
+  .working td:first-child a { display: inline-flex; min-width: 44px; min-height: 44px; outline-offset: 0; }
+  .working tbody tr:not(.total) td:first-child { padding-block: 0; }
+}
 code { padding: .1em .35em; border-radius: 3px; background: var(--paper-wash); font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
 article .exit { padding-block: 0 calc(var(--section) * .75); }
 article .exit .cta { grid-column: 2; justify-self: start; }
@@ -58,7 +69,7 @@ tr:target { background: var(--lime); }
 @media (max-width: 719px) {
   article .stage .wrap { grid-template-columns: 1fr; padding-block: 24px; }
   article .stage .wrap > * { grid-area: auto; }
-  article h1 { font-size: clamp(28px, 8vw, 34px); }
+  article h1 { font-size: 34px; }
   .boxed table { font-size: 14px; }
   .boxed :is(td, th) { padding-inline: 6px; }
   .boxed thead th { font-size: 13px; }
@@ -66,10 +77,12 @@ tr:target { background: var(--lime); }
   /* A table of sentences becomes a list: name and amount on one line, the sentence below. */
   .stack :is(table, thead, tbody) { display: block; }
   .stack tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 6px; border-bottom: 1px solid var(--paper-rule); }
-  .stack thead tr { display: flex; gap: 20px; padding-top: 0; border-color: var(--ink); }
+  .stack thead tr { padding-top: 0; border-color: var(--ink); }
   .stack tr > *, .stack tr:last-child > * { padding: 0; border: 0; }
   .stack :is(td, th):nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
   .stack :is(td, th):nth-child(3) { grid-column: 1 / -1; }
-  .working :is(td, th):nth-child(3) { grid-area: 1 / 2; }
+  .working :is(td, th):nth-child(3) { grid-area: 1 / 2; align-self: center; }
   .needs :is(td, th):nth-child(2) { grid-area: 1 / 2; }
+  /* A heading with no column left to sit above stays for screen readers only. */
+  .working th:nth-child(2), .needs th:nth-child(3), .stack:not(.working, .needs) thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 }

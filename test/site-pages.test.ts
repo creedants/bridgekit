@@ -1083,6 +1083,18 @@ test("without its styles the home page shows one labelled bridge whose steps add
   assert.ok(html.includes('<caption>Sample sales · <span class="full">Full configuration</span></caption>'), "the table does not name the grouping it shows");
 });
 
+test("every link that grows under a finger keeps its words in a span for the focus ring", () => {
+  // The home page has no link inside a sentence.
+  const pages = ROOT_PAGES.map((page) => page.file).filter((file) => file !== "index.html");
+  for (const file of [...pages, "pay/index.html", "public/404.html"]) {
+    for (const [, block] of readPage(file).matchAll(/<(?:p|li|dd)\b[^>]*>([\s\S]*?)<\/(?:p|li|dd)>/g)) {
+      for (const [link] of block.matchAll(/<a (?!class="(?:cta|line)")[^>]*>(?!<span>)[^<]*<\/a>/g)) {
+        assert.fail(`${file} has ${link} inside a sentence: wrap its words in a <span>, which carries the focus ring while the link takes a full-size target`);
+      }
+    }
+  }
+});
+
 const AI_WORKSPACE_BUILDS = [true, false].flatMap((ai) =>
   [true, false].map((workspaces) => ({ ai, workspaces })),
 );
@@ -1142,7 +1154,7 @@ const OPERATOR_FOOTER =
 const TERMS_OPERATOR_TEXT =
   'PVM Bridge is run by Marcus Gibson, an individual in the United States. In these terms, "we" and "us" mean Marcus Gibson.';
 const PRIVACY_OPERATOR_TEXT =
-  'PVM Bridge is run by Marcus Gibson, an individual in the United States, who is responsible for the data this page describes. Write to <a href="mailto:support@pvmbridge.com">support@pvmbridge.com</a> with any question about it.';
+  'PVM Bridge is run by Marcus Gibson, an individual in the United States, who is responsible for the data this page describes. Write to <a href="mailto:support@pvmbridge.com"><span>support@pvmbridge.com</span></a> with any question about it.';
 
 test("every page footer names Marcus Gibson as the person who runs PVM Bridge", () => {
   for (const page of ROOT_PAGES) {
@@ -1434,11 +1446,11 @@ test("the method page fallback example states the engine's figures", async () =>
 
 test("the PVM analysis page links the grouping level from the grouping item", () => {
   const html = readPage("price-volume-mix-analysis.html");
-  const item = /Products built from options need more than one level; (see [\s\S]*?)<\/li>/.exec(html);
+  const item = /Products built from options need more than one level\. ([\s\S]*?)<\/li>/.exec(html);
   assert.ok(item, "price-volume-mix-analysis.html has no grouping item: restore the sentence about products built from options");
   assert.equal(
     collapseSpaces(item[1]),
-    'see <a href="/grouping-level.html">why the grouping level changes the price effect</a> and <a href="/method.html">how PVM Bridge handles this</a>.',
+    '<a class="line" href="/grouping-level.html">Why the grouping level changes the price effect</a> <a class="line" href="/method.html">How PVM Bridge handles this</a>',
     "the grouping item does not link the grouping level before the method page: restore both links in that order",
   );
 });

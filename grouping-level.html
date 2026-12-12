@@ -94,7 +94,7 @@
         <section class="wrap">
           <h2>What the price effect measures</h2>
           <div class="text">
-            <p>A <a href="/price-volume-mix-analysis.html">price-volume-mix analysis</a> compares each product with the same product in the prior period. The price effect is current units times the change in average price, <code>q1 × (p1 − p0)</code>. Product means whatever you group by, and the two prices are averages of that group. A coarse group blends every option sold under it.</p>
+            <p>A <a href="/price-volume-mix-analysis.html"><span>price-volume-mix analysis</span></a> compares each product with the same product in the prior period. The price effect is current units times the change in average price, <code>q1 × (p1 − p0)</code>. Product means whatever you group by, and the two prices are averages of that group. A coarse group blends every option sold under it.</p>
             <p>One model is sold with a standard finish and a more expensive finish. Neither price changes. This year more buyers choose the more expensive finish, so the average price of the model rises. Grouped by model, the bridge sees one product whose price went up and reports a price effect. Grouped by model and finish, each finish is compared with itself. Neither price changed, so there is no price effect. The shift is reported as mix. The total change in sales is the same either way. Only the split between the lines moves.</p>
           </div>
         </section>
@@ -103,7 +103,7 @@
           <h2>Why not group as finely as possible</h2>
           <div class="text">
             <p>A full configuration that sold in only one of the two years has no exact comparison across both periods. In the default bridge, its units go to Volume and, where it applies, Mix. Only the remaining premium or discount against the nearest comparable group goes to New configurations or Discontinued configurations. In both tables, the new-configurations line is larger by full configuration than by model only, and the discontinued line is zero by model only. A coarse grouping moves mix into price, and a fine grouping moves that premium or discount out of price into new and discontinued. Neither grouping level avoids both.</p>
-            <p>PVM Bridge compares each configuration with the same configuration in the prior period. Where there is no match, it falls back to the nearest group that did sell. See <a href="/method.html">how PVM Bridge handles this</a>.</p>
+            <p>PVM Bridge compares each configuration with the same configuration in the prior period. Where there is no match, it falls back to the nearest group that did sell. See <a href="/method.html"><span>how PVM Bridge handles this</span></a>.</p>
           </div>
         </section>
 
