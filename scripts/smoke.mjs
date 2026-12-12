@@ -1111,8 +1111,8 @@ async function setupFold(browser, origin) {
 }
 
 /**
- * A tab's panel is short until its figures load, which pulls the page up for a moment. Once they have loaded, the page
- * is back where the visitor had it.
+ * A tab's panel is short until its figures load, which pulls the page up for a moment. On a phone with enlarged text
+ * the browser puts the page back once the first tabs have loaded, unless the tool scrolls while the page is short.
  */
 async function placeKept(browser) {
   await browser.evalJs("document.querySelector('[role=tab]').focus()");
@@ -1125,7 +1125,7 @@ async function placeKept(browser) {
     const [tab, after] = JSON.parse(await browser.evalJs("JSON.stringify([document.querySelector('[role=tab][aria-selected=true]').textContent, scrollY])"));
     if (tab !== label || Math.abs(after - before) > 1) fail(`place kept: Right Arrow opened ${tab}, expected ${label}, and moved the page from ${before} to ${after}`);
   }
-  console.log("ok  place kept: the page is where it was once a tab's figures have loaded");
+  console.log("ok  place kept: on a phone with enlarged text the page is back in place once each of four tabs has loaded");
 }
 
 /**
