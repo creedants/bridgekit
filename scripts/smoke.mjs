@@ -1063,6 +1063,53 @@ async function sampleLinkPaste(browser, origin) {
   }
 }
 
+/**
+ * A calculated bridge takes the full width, and nothing in the setup behind it
+ * takes focus. Edit setup brings it back with every list where it was.
+ */
+async function setupFold(browser, origin) {
+  await browser.goto(`${origin}/app/?sample=1000`);
+  await browser.waitFor("!!document.querySelector('.edit-setup') && !document.querySelector('.status').textContent");
+  const look = async () =>
+    JSON.parse(
+      await browser.evalJs(`(() => {
+        const controls = [...document.querySelectorAll("aside :is(a, button, input, select, summary)")];
+        const before = document.activeElement;
+        const reached = controls.filter((el) => { el.focus({ preventScroll: true }); return document.activeElement === el; }).length;
+        before?.focus({ preventScroll: true });
+        return JSON.stringify({
+          expanded: document.querySelector(".edit-setup")?.getAttribute("aria-expanded") ?? "none",
+          main: Math.round(document.querySelector("main").getBoundingClientRect().width),
+          page: document.documentElement.clientWidth,
+          controls: controls.length,
+          reached,
+          focus: before?.matches(".results-title") ? "title" : before === document.querySelector("aside select") ? "first" : before?.tagName ?? "",
+          scrolled: document.querySelector(".values")?.scrollTop ?? -1,
+        });
+      })()`),
+    );
+  const first = await look();
+  if (first.expanded !== "false" || first.main !== first.page || first.reached !== 0 || first.controls === 0 || first.focus !== "title") {
+    fail(`setup fold: after Calculate the page reads ${JSON.stringify(first)}`);
+  }
+  await browser.evalJs("document.querySelector('.edit-setup').click()");
+  const open = await look();
+  if (open.expanded !== "true" || open.main >= open.page || open.reached === 0 || open.focus !== "first") {
+    fail(`setup fold: after Edit setup the page reads ${JSON.stringify(open)}`);
+  }
+  await browser.evalJs(`T.set(document.querySelector('select[aria-label="Add filter"]'), 'customer')`);
+  await browser.waitFor("document.querySelectorAll('.values input').length > 20");
+  await browser.evalJs("document.querySelector('.values').scrollTop = 120");
+  if ((await look()).expanded !== "none") fail("setup fold: a changed setup can be folded away");
+  await browser.waitFor("!document.querySelector('button.primary').disabled");
+  await browser.evalJs("T.btn('Calculate bridge').click()");
+  await browser.waitFor("document.querySelector('.edit-setup')?.getAttribute('aria-expanded') === 'false'");
+  await browser.evalJs("document.querySelector('.edit-setup').click()");
+  const again = await look();
+  if (again.scrolled !== 120) fail(`setup fold: the filter's list was left at 120 px and came back at ${again.scrolled}`);
+  console.log("ok  setup fold: a bridge takes the full width with the setup out of reach, and Edit setup brings it back as it was");
+}
+
 async function drive(browser, origin, rows) {
   console.log(`browser: ${(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)).json()).Browser}`);
   await browser.size(1360, 1000);
@@ -1612,6 +1659,7 @@ async function drive(browser, origin, rows) {
     console.log("ok  pasted cells: tab-separated text through the paste path gives the same totals");
     await pendingPaste(browser, origin);
     await sampleLinkPaste(browser, origin);
+    await setupFold(browser, origin);
 
     await setDataFile(fixtures.formattedPath);
     await addAttribute("product");

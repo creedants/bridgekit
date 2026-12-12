@@ -96,7 +96,17 @@ export interface Freshness {
   viewsCurrent?: boolean;
 }
 
-export function Results(props: { run: Run; query: () => Promise<Query> } & NamesChoice & Freshness) {
+/** The setup this result came from, as the Edit setup button sees it. Absent while the setup has to stay open. */
+export interface SetupControl {
+  setup?: {
+    /** The id of the element the button shows and hides. */
+    id: string;
+    open: boolean;
+    onToggle: () => void;
+  };
+}
+
+export function Results(props: { run: Run; query: () => Promise<Query> } & NamesChoice & Freshness & SetupControl) {
   const { run } = props;
   const { config } = run;
   const t = terms(config);
@@ -151,7 +161,16 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
 
   return (
     <>
-      <h1 className="results-title" tabIndex={-1}>Price-volume-mix bridge</h1>
+      <div className="title-row">
+        <h1 className="results-title" tabIndex={-1}>Price-volume-mix bridge</h1>
+        <span>{config.prior} to {config.current}</span>
+        {props.setup && (
+          <button className="edit-setup" aria-expanded={props.setup.open} aria-controls={props.setup.id} onClick={props.setup.onToggle}>
+            Edit setup
+            {props.setup.open && <span aria-hidden="true">×</span>}
+          </button>
+        )}
+      </div>
       <div className="kpis">
         <Kpi label={`${measureName(config)} ${config.prior}`} value={whole(shown.prior)} />
         <Kpi label={`${measureName(config)} ${config.current}`} value={whole(shown.current)} />

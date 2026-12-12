@@ -400,6 +400,8 @@ function installHarnessDom(): HarnessDocument {
   doc.body = new HarnessElement("body");
   doc.activeElement = doc.body;
   doc.HTMLIFrameElement = class extends HarnessElement {};
+  // React looks for this before it listens to typing.
+  (doc as unknown as { oninput: null }).oninput = null;
   doc.documentElement.appendChild(doc.head);
   doc.documentElement.appendChild(doc.body);
   (doc as unknown as HarnessNode).appendChild(doc.documentElement);
@@ -1525,6 +1527,107 @@ test("a refused file pick made before a sample link's load cancels that load", a
     assert.equal(caption, "No data loaded", "the page is back on the start screen with no table");
   } finally {
     releaseFrames();
+    await mounted.unmount();
+  }
+});
+
+const asideOf = (mounted: Mounted) => harnessNodes(mounted.container, "ASIDE")[0];
+const buttonNamed = (mounted: Mounted, name: string) =>
+  harnessNodes(mounted.container, "BUTTON").find((node) => node.textContent.replace("×", "").trim() === name);
+
+async function act(mounted: Mounted, node: HarnessElement | undefined, type: "click" | "change" | "input") {
+  assert.ok(node, `there is something to ${type}`);
+  await mounted.React.act(async () => {
+    node.dispatchEvent({ type, bubbles: true, target: node, preventDefault() {}, stopPropagation() {} });
+  });
+  await mounted.flush();
+}
+
+async function addFilter(mounted: Mounted, column: string) {
+  const add = harnessNodes(mounted.container, "SELECT").find((node) => node.getAttribute("aria-label") === "Add filter");
+  assert.ok(add, "the Add filter control is on screen");
+  add.value = column;
+  await act(mounted, add, "change");
+}
+
+test("a calculation folds the setup, and Edit setup opens and folds it again with the periods beside it", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("?sample=1000", queued(raw));
+  try {
+    await waitForSampleRun(mounted);
+    const aside = asideOf(mounted);
+    assert.ok(aside.hasAttribute("hidden"), "the setup folds once its bridge is calculated");
+    const edit = buttonNamed(mounted, "Edit setup");
+    assert.ok(edit, "the result offers Edit setup");
+    assert.equal(edit.getAttribute("aria-expanded"), "false");
+    assert.equal(edit.getAttribute("aria-controls"), aside.getAttribute("id"));
+    assert.ok(harnessByClass(mounted.container, "title-row")[0].textContent.includes("2025 to 2026"));
+
+    await act(mounted, edit, "click");
+    assert.ok(!aside.hasAttribute("hidden"), "Edit setup opens the setup");
+    assert.equal(buttonNamed(mounted, "Edit setup")?.getAttribute("aria-expanded"), "true");
+    assert.equal(harnessDocument.activeElement, harnessNodes(aside, "SELECT")[0], "focus is on the first setup control");
+
+    await act(mounted, buttonNamed(mounted, "Edit setup"), "click");
+    assert.ok(aside.hasAttribute("hidden"), "the same button folds it without a new calculation");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("a changed setup stays open until it is calculated, and folding loses nothing entered", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("?sample=1000", queued(raw));
+  const search = () => harnessNodes(mounted.container, "INPUT").find((node) => node.getAttribute("aria-label") === "Search values");
+  try {
+    await waitForSampleRun(mounted);
+    await act(mounted, buttonNamed(mounted, "Edit setup"), "click");
+    await addFilter(mounted, "customer");
+    await mounted.until(() => search() !== undefined, "the filter's search box");
+    assert.ok(!asideOf(mounted).hasAttribute("hidden"), "a changed setup is open");
+    assert.ok(mounted.container.textContent.includes("The setup changed since this bridge was calculated."));
+    assert.equal(buttonNamed(mounted, "Edit setup"), undefined, "a changed setup cannot be folded away");
+
+    const box = search();
+    assert.ok(box);
+    // A browser reports an input with no type as text.
+    box.type = "text";
+    // Past React's own setter, or it takes the typed text for a value it wrote.
+    Object.getOwnPropertyDescriptor(HarnessElement.prototype, "value")?.set?.call(box, "C000");
+    await act(mounted, box, "input");
+    await mounted.until(() => !buttonNamed(mounted, "Calculate bridge")?.hasAttribute("disabled"), "Calculate to be offered");
+    await act(mounted, buttonNamed(mounted, "Calculate bridge"), "click");
+    await mounted.until(() => asideOf(mounted).hasAttribute("hidden"), "the new bridge to fold the setup");
+    assert.equal(search(), box, "the folded setup keeps the very search box the visitor typed in");
+    assert.equal(box.value, "C000");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("a calculation that fails opens a folded setup beside its error", async () => {
+  const raw = await openDatabase();
+  let broken = false;
+  const mounted = await mountApp(
+    "?sample=1000",
+    queued(async (sql) => {
+      if (broken && sql.includes("bridge_cells")) throw new Error("Out of memory");
+      return raw(sql);
+    }),
+  );
+  try {
+    await waitForSampleRun(mounted);
+    assert.ok(asideOf(mounted).hasAttribute("hidden"));
+    broken = true;
+    await mounted.React.act(async () => {
+      (globalThis as unknown as { __harnessDispatch: (type: string, event: Record<string, unknown>) => void }).__harnessDispatch(
+        "keydown",
+        { key: "Enter", ctrlKey: true, target: harnessDocument.body, preventDefault() {}, stopPropagation() {} },
+      );
+    });
+    await mounted.until(() => walk(mounted.container).some((node) => node.getAttribute("role") === "alert"), "the error");
+    assert.ok(!asideOf(mounted).hasAttribute("hidden"), "the setup is open after the failure");
+  } finally {
     await mounted.unmount();
   }
 });

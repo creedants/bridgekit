@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { amountsNote, dataCheck, periodMoney, runBridge, type BridgeConfig, type Query } from "../engine.ts";
 import { summarize } from "../summary.ts";
 import { resolveSample, type Sample } from "../synth.ts";
@@ -47,6 +47,7 @@ import {
   type Phase,
   type Setup,
 } from "./setup.ts";
+import { foldSetup } from "./setupFold.ts";
 import { agree, SetupPanel } from "./SetupPanel.tsx";
 
 // Pro workspaces exist only in builds with VITE_WORKSPACES=1; elsewhere the code is left out.
@@ -618,59 +619,82 @@ export function App() {
   const ready = gate.ready;
   const canCalculate = ready && !busy && periodsCurrent;
 
+  const [setupFold, dispatchFold] = useReducer(foldSetup, "required");
+  const folded = setupFold === "folded";
+  const setupId = useId();
+  const setupRef = useRef<HTMLElement>(null);
+  const toggled = useRef(false);
+  // Before paint, so a setup that no longer gives the result is never folded on screen.
+  useLayoutEffect(() => {
+    dispatchFold({ type: "standing", current: fresh !== null });
+  }, [run?.id, fresh !== null]);
+  useEffect(() => {
+    if (!toggled.current) return;
+    toggled.current = false;
+    if (!folded) setupRef.current?.querySelector("select")?.focus();
+    // On a phone the setup sat above the button, so folding it moves the button up the page.
+    else resultsRef.current?.querySelector(".edit-setup")?.scrollIntoView({ block: "nearest" });
+  }, [folded]);
+  const toggleSetup = () => {
+    toggled.current = true;
+    dispatchFold({ type: "toggle" });
+  };
+
   /** `sampleLoad` names the sample load whose first bridge this is. */
-  const calculate = (periods: Periods, sampleLoad?: number): Promise<boolean> =>
-    periods === "unknown"
-      ? Promise.resolve(false)
-      : task("calc", "Calculating…", async () => {
-          if (!setup) return;
-          try {
-            const [q] = await Promise.all([query(), resultsChunk.load()]);
-            const config: BridgeConfig = {
-              table: VIEW,
-              periodColumn: PERIOD,
-              prior,
-              current,
-              unitsColumn: setup.unitsColumn,
-              salesColumn: setup.salesColumn,
-              grossColumn: setup.grossColumn || undefined,
-              costColumn: setup.costColumn || undefined,
-              levels: setup.levels,
-              newAndDiscontinued: setup.newAndDiscontinued ?? "difference",
-            };
-            const start = performance.now();
-            const result = await runBridge(q, config);
-            const ms = performance.now() - start;
-            // Read now: a later calculation on another tab replaces the cells this note looks at.
-            const amounts = await amountsNote(q);
-            const check = await dataCheck(q, config);
-            const tieOut = await periodMoney(q, config, { table: FILE_VIEW, periodColumn: PERIOD });
-            const id = Date.now();
-            setRun({
-              config,
-              result,
-              check,
-              tieOut,
-              ms,
-              periods: [...periods.values],
-              textColumns: columns.filter((c) => !/INT|DOUBLE|DECIMAL|FLOAT|REAL|DATE|TIMESTAMP/i.test(c.type)).map((c) => c.name),
-              description: describeSetup(setup, prior, current, source),
-              setup,
-              source,
-              sample: fromSample,
-              formulaBlanks,
-              amounts,
-              id,
-              signature,
-            });
-            setAnnounced(id);
-            if (sampleLoad !== undefined) dispatch({ type: "ran", load: sampleLoad });
-          } finally {
-            scrollAfterRun.current = true;
-          }
-          if (writesSetup.current) saveSetup(columns, setup);
-          setNotice("");
+  const calculate = async (periods: Periods, sampleLoad?: number): Promise<boolean> => {
+    const ran = periods !== "unknown" && await task("calc", "Calculating…", async () => {
+      if (!setup) return;
+      try {
+        const [q] = await Promise.all([query(), resultsChunk.load()]);
+        const config: BridgeConfig = {
+          table: VIEW,
+          periodColumn: PERIOD,
+          prior,
+          current,
+          unitsColumn: setup.unitsColumn,
+          salesColumn: setup.salesColumn,
+          grossColumn: setup.grossColumn || undefined,
+          costColumn: setup.costColumn || undefined,
+          levels: setup.levels,
+          newAndDiscontinued: setup.newAndDiscontinued ?? "difference",
+        };
+        const start = performance.now();
+        const result = await runBridge(q, config);
+        const ms = performance.now() - start;
+        // Read now: a later calculation on another tab replaces the cells this note looks at.
+        const amounts = await amountsNote(q);
+        const check = await dataCheck(q, config);
+        const tieOut = await periodMoney(q, config, { table: FILE_VIEW, periodColumn: PERIOD });
+        const id = Date.now();
+        setRun({
+          config,
+          result,
+          check,
+          tieOut,
+          ms,
+          periods: [...periods.values],
+          textColumns: columns.filter((c) => !/INT|DOUBLE|DECIMAL|FLOAT|REAL|DATE|TIMESTAMP/i.test(c.type)).map((c) => c.name),
+          description: describeSetup(setup, prior, current, source),
+          setup,
+          source,
+          sample: fromSample,
+          formulaBlanks,
+          amounts,
+          id,
+          signature,
         });
+        dispatchFold({ type: "calculated" });
+        setAnnounced(id);
+        if (sampleLoad !== undefined) dispatch({ type: "ran", load: sampleLoad });
+      } finally {
+        scrollAfterRun.current = true;
+      }
+      if (writesSetup.current) saveSetup(columns, setup);
+      setNotice("");
+    });
+    if (!ran) dispatchFold({ type: "failed" });
+    return ran;
+  };
 
   // After a calculation, bring its result or its error into view and hand it focus.
   useEffect(() => {
@@ -678,8 +702,7 @@ export function App() {
     const target = banner ? errorRef.current : resultsRef.current?.querySelector<HTMLElement>(".results-title");
     if (!target) return;
     scrollAfterRun.current = false;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    target.scrollIntoView({ block: "start" });
     target.focus({ preventScroll: true });
   }, [run?.id, banner, phase]);
 
@@ -932,8 +955,8 @@ export function App() {
           )}
         </main>
       ) : (
-        <div className="workspace">
-          <aside>
+        <div className={folded ? "workspace folded" : "workspace"}>
+          <aside id={setupId} ref={setupRef} hidden={folded}>
             <SetupPanel
               columns={columns}
               setup={setup}
@@ -1037,7 +1060,7 @@ export function App() {
             )}
             {run && Results ? (
               <div className="results-anchor" ref={resultsRef}>
-                <Results key={run.id} run={run} query={query} fresh={fresh !== null} viewsCurrent={periodsCurrent} omitNames={omitNames} onOmitNames={setOmitNames} />
+                <Results key={run.id} run={run} query={query} fresh={fresh !== null} viewsCurrent={periodsCurrent} omitNames={omitNames} onOmitNames={setOmitNames} setup={setupFold === "required" ? undefined : { id: setupId, open: !folded, onToggle: toggleSetup }} />
               </div>
             ) : !run ? (
               <div>
