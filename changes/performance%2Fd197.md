@@ -1,4 +1,4 @@
-- The tool at /app/ has the look of the public pages: ink header, paper body, the same type, lime for what is selected, blue for an increase and orange-red for a decrease.
+- The tool at /app/ has the look of the public pages: ink header, paper body, the same type, lime for the price line, blue for an increase and orange-red for a decrease.
 - Beside the price line the tool says which sales count as price and what share of them matched, with a link to price in Movers.
 - After a calculation the setup folds away and the result takes the full width. Edit setup brings it back.
 - Before a file is loaded the tool shows one Choose file.
