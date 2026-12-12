@@ -31,6 +31,7 @@ const SALES = {
   hintUnits: "Prices exclude sales with no units.",
   hintChange: "Price change is the change in average price and includes mix inside the row.",
   exactNote: "of current sales with units",
+  whichCount: "Which sales count?",
   sharesNote: "Shares are of current sales on rows with units.",
   priceUp: "Sales with a price increase",
   priceFlat: "Sales with no change",
@@ -66,6 +67,7 @@ const MARGIN = {
   hintUnits: "Unit margins exclude sales with no units.",
   hintChange: "Unit margin change is the change in average unit margin and includes mix inside the row.",
   exactNote: "of current margin with units",
+  whichCount: "Which margin counts?",
   sharesNote: "Shares are of current margin on rows with units.",
   priceUp: "Margin with a unit margin increase",
   priceFlat: "Margin with no change",
@@ -101,6 +103,7 @@ export interface Terms {
   hintUnits: string;
   hintChange: string;
   exactNote: string;
+  whichCount: string;
   sharesNote: string;
   priceUp: string;
   priceFlat: string;
