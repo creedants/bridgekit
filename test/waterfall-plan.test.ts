@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
+import * as echarts from "echarts/core";
+import { SVGRenderer } from "echarts/renderers";
 import { transformSync } from "esbuild";
 import { signedWhole } from "../src/app/format.ts";
 import type { Step } from "../src/app/small-bridges.ts";
@@ -24,7 +26,7 @@ registerHooks({
   },
 });
 
-const { bridgeOption, labelPlan, valueText } = await import("../src/app/Waterfall.tsx");
+const { bridgeOption, labelPlan, slimLabels, valueText } = await import("../src/app/Waterfall.tsx");
 
 const LABELS = [
   "2025",
@@ -107,7 +109,7 @@ const WIDE_PLAN = {
 const WIDE_OPTION =
   '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":3,"textStyle":{"color":"#444","fontSize":14}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"color":"#555","fontSize":13,"interval":0,"lineHeight":16,"rotate":0}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":13},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":88,"barCategoryGap":"34%","cursor":"pointer","emphasis":{"disabled":false},"label":{"show":true,"position":"top","color":"#444","fontSize":13},"data":[{"value":57940000,"itemStyle":{"color":"#111"}},{"value":4812000,"itemStyle":{"color":"#222"}},{"value":1093000,"itemStyle":{"color":"#222"}},{"value":823700,"itemStyle":{"color":"#222"}},{"value":2215000,"itemStyle":{"color":"#222"}},{"value":93700,"itemStyle":{"color":"#333"}},{"value":1004000,"itemStyle":{"color":"#222"}},{"value":3540000,"itemStyle":{"color":"#222"}},{"value":961600,"itemStyle":{"color":"#333"}},{"value":70372400,"itemStyle":{"color":"#111"}}]}]}';
 const SLIM_OPTION =
-  '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":3,"textStyle":{"color":"#444","fontSize":14}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"show":false}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":10},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":88,"barCategoryGap":"34%","labelLayout":{"hideOverlap":true},"cursor":"default","emphasis":{"disabled":false},"label":{"show":true,"position":"top","color":"#444","fontSize":10},"data":[{"value":57940000,"itemStyle":{"color":"#111"}},{"value":4812000,"itemStyle":{"color":"#222"}},{"value":1093000,"itemStyle":{"color":"#222"}},{"value":823700,"itemStyle":{"color":"#222"}},{"value":2215000,"itemStyle":{"color":"#222"}},{"value":93700,"itemStyle":{"color":"#333"}},{"value":1004000,"itemStyle":{"color":"#222"}},{"value":3540000,"itemStyle":{"color":"#222"}},{"value":961600,"itemStyle":{"color":"#333"}},{"value":70372400,"itemStyle":{"color":"#111"}}]}]}';
+  '{"animation":false,"textStyle":{"fontFamily":"Sans"},"grid":{"left":4,"right":8,"top":26,"bottom":4,"containLabel":true},"tooltip":{"trigger":"axis","enterable":true,"axisPointer":{"type":"shadow"},"backgroundColor":"#999","borderColor":"#777","borderRadius":3,"textStyle":{"color":"#444","fontSize":14}},"xAxis":{"type":"category","data":["2025","Volume","Mix:\\nModel","Mix:\\nFinish","Mix:\\nColor","Mix:\\nMaterial","Price","New\\nconfigs","Discont.\\nconfigs","2026"],"axisTick":{"show":false},"axisLine":{"lineStyle":{"color":"#777"}},"axisLabel":{"show":false}},"yAxis":{"type":"value","min":40000000,"axisLabel":{"color":"#666","fontSize":10},"splitLine":{"lineStyle":{"color":"#888"}}},"series":[{"type":"bar","stack":"bridge","stackStrategy":"all","silent":true,"itemStyle":{"color":"transparent"},"data":[0,57940000,62752000,63845000,64668700,66790000,66790000,67794000,70372400,0]},{"type":"bar","stack":"bridge","stackStrategy":"all","barMaxWidth":88,"barCategoryGap":"34%","cursor":"default","emphasis":{"disabled":false},"label":{"show":true,"position":"top","distance":5,"color":"#444","fontSize":10},"data":[{"value":57940000,"itemStyle":{"color":"#111"}},{"value":4812000,"itemStyle":{"color":"#222"}},{"value":1093000,"itemStyle":{"color":"#222"}},{"value":823700,"itemStyle":{"color":"#222"}},{"value":2215000,"itemStyle":{"color":"#222"}},{"value":93700,"itemStyle":{"color":"#333"}},{"value":1004000,"itemStyle":{"color":"#222"}},{"value":3540000,"itemStyle":{"color":"#222"}},{"value":961600,"itemStyle":{"color":"#333"}},{"value":70372400,"itemStyle":{"color":"#111"}}]}]}';
 
 test("a desktop-width bridge keeps the label plan it had", () => {
   for (const width of WIDE) assert.deepEqual(labelPlan(LABELS, VALUES, width), WIDE_PLAN, `at ${width} px`);
@@ -225,6 +227,69 @@ test("a small panel draws columns whatever its plan", () => {
   const columns: LabelPlan = { layout: "columns", axis: rows.axis, values: rows.values };
   assert.equal(JSON.stringify(draw(bars, rows, 230, true)), JSON.stringify(draw(bars, columns, 230, true)));
   assert.equal(draw(bars, rows, 230, true).xAxis.type, "category");
+});
+
+echarts.use([SVGRenderer]);
+
+type Edges = { left: number; top: number; right: number; bottom: number };
+
+/** The room between two boxes, side by side or one above the other. Negative when they overlap. */
+const room = (a: Edges, b: Edges) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+
+/** A small bridge as a panel draws it, with the boxes of its bars and of its printed labels read back from the drawing. */
+function smallBridge(bars: Step[], width: number) {
+  const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width, height: 150 });
+  const plan = labelPlan(bars.map((bar) => bar.label), bars.map(valueText), width);
+  const input = { bars, plan, slim: true, width, theme: THEME, priorSales: PRIOR, touch: () => false, selectable: () => false };
+  chart.setOption(bridgeOption(input));
+  chart.setOption(bridgeOption({ ...input, printed: slimLabels(chart, bars) }));
+  const svg = chart.renderToSVGString();
+  chart.dispose();
+  const columns: Edges[] = [...svg.matchAll(/<path d="M([-\d.]+) ([-\d.]+)l([-\d.]+) 0l0 ([-\d.]+)[^>]*fill="#(?:111|222|333)"/g)].map(
+    ([, ...numbers]) => {
+      const [x, y, across, up] = numbers.map(Number);
+      return { left: x, top: Math.min(y, y + up), right: x + across, bottom: Math.max(y, y + up) };
+    },
+  );
+  const labels = [...svg.matchAll(/y="([-\d.]+)" transform="translate\(([-\d.]+) ([-\d.]+)\)" fill="#444">([^<]*)</g)].map(
+    ([, lift, x, foot, text]) => {
+      const middle = Number(x);
+      const height = Number(foot) + Number(lift);
+      const half = (text.length * 10 * 0.6) / 2;
+      const own = columns.findIndex((box) => Math.abs((box.left + box.right) / 2 - middle) < 0.5);
+      return { text, own, left: middle - half, top: height - 5, right: middle + half, bottom: height + 5 };
+    },
+  );
+  return { columns, labels };
+}
+
+test("a small bridge prints both totals, and an effect only where it clears every other label and bar by 4 px", () => {
+  const bridges = { "ten steps": tenSteps(), "sample-like": SAMPLE };
+  // The widths a small panel gets on a page from 360 to 1440 px, and a wide one that has room for more.
+  // The drawing rounds its numbers to a tenth, so 4 px of room can read as 3.9.
+  for (const [name, bars] of Object.entries(bridges)) {
+    const counts = [308, 323, 333, 358, 700].map((width) => {
+      const { columns, labels } = smallBridge(bars, width);
+      const at = `${name} at ${width} px`;
+      assert.equal(columns.length, bars.length, `${at}: a bar is missing`);
+      assert.equal(labels[0].own, 0, `${at}: the prior total has no label`);
+      assert.equal(labels.at(-1)!.own, bars.length - 1, `${at}: the current total has no label`);
+      labels.forEach((label, i) => {
+        assert.equal(label.text, valueText(bars[label.own]), `${at}: a label has another bar's value`);
+        for (const next of labels.slice(i + 1)) {
+          assert.ok(room(label, next) >= 3.9, `${at}: ${label.text} and ${next.text} are ${room(label, next).toFixed(1)} px apart`);
+        }
+        if (bars[label.own].kind === "total") return;
+        columns.forEach((box, k) => {
+          if (k !== label.own) assert.ok(room(label, box) >= 3.9, `${at}: ${label.text} is ${room(label, box).toFixed(1)} px from bar ${k + 1}`);
+        });
+      });
+      return labels.length;
+    });
+    assert.ok(counts[0] > 2, `${name}: a panel of 308 px prints no effect at all`);
+    assert.ok(counts[0] < bars.length, `${name}: every label fits 308 px, so this bridge checks nothing`);
+    assert.ok(counts.at(-1)! > counts[0], `${name}: a wider chart prints no more labels`);
+  }
 });
 
 test("a long bridge on a phone grows a row per step and turns no label", () => {
