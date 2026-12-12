@@ -2895,6 +2895,7 @@ const CARD_CSS = `
   .stage .wrap { display: grid; grid-template-columns: 1fr auto; align-items: end; }
   .stage section { display: contents; }
   .intro, .controls { margin: 0; padding: 30px 0 38px; border: 0; }
+  .controls { container-type: normal; }
   h1 { font-size: 66px; }
   .summary { gap: 4px; text-align: right; }
   .summary span { font-size: 20px; }

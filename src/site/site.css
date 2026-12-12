@@ -73,6 +73,7 @@ tr:target { background: var(--lime); }
   .boxed table { font-size: 14px; }
   .boxed :is(td, th) { padding-inline: 6px; }
   .boxed thead th { font-size: 13px; }
+  :is(.working, .needs) td:first-child { min-width: 0; }
 
   /* A table of sentences becomes a list: name and amount on one line, the sentence below. */
   .stack :is(table, thead, tbody) { display: block; }

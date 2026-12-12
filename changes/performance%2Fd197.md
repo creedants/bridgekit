@@ -1,0 +1,6 @@
+- The tool at /app/ has the look of the public pages: ink header, paper body, the same type, lime for what is selected, blue for an increase and orange-red for a decrease.
+- Beside the price line the tool says which sales count as price and what share of them matched, with a link to price in Movers.
+- After a calculation the setup folds away and the result takes the full width. Edit setup brings it back.
+- Before a file is loaded the tool shows one Choose file.
+- The Guide shows the new tool, each picture cropped to its step.
+- Smaller fixes: wide tables scroll in their own box, labels in the small bridges no longer print over each other, the home page prints its bars, and the links on the Page not found page are larger to the touch.
