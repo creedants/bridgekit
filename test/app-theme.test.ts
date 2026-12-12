@@ -9,12 +9,23 @@ const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const TOKENS = withoutComments(read("src/tokens.css"));
 const HOME = withoutComments(read("src/site/home.css"));
 const STYLES = withoutComments(read("src/app/styles.css"));
-const REPORT = read("src/app/report.ts");
-const HOME_PAGE = read("index.html");
+const SITE = withoutComments(read("src/site/site.css"));
+const NOT_FOUND = read("public/404.html");
+const FAVICON = read("public/favicon.svg");
 const APP_PAGE = read("app/index.html");
 
-const BRAND = ["--sun", "--plum", "--plum-2", "--blush", "--paper"];
-const OLD_PALETTE = ["#1f4b99", "#183b7a", "#eaf0fa", "#14181f", "#4a5360", "#dde1e6", "#c4cad3", "#f5f6f8", "#e6e9ed"];
+const PUBLIC_PAGES = [
+  "index.html", "guide.html", "method.html", "price-volume-mix-analysis.html", "grouping-level.html",
+  "privacy.html", "terms.html", "pay/index.html", "public/404.html",
+];
+
+/** The home page colors the tool also has. styles.css uses the tool's role names for them, never these. */
+const BRAND = ["--ink", "--paper", "--blue", "--lime", "--paper-text", "--paper-rule", "--paper-wash"];
+/** Every color of the two looks before this one. */
+const OLD_PALETTE = [
+  "#f4bf3a", "#42203d", "#6a4b64", "#e7d3e2", "#faf6f9", "#9c8196", "#7a5f73", "#33182f", "#f6edf4", "#f0e6ee", "#fff6e0",
+  "#183b7a", "#eaf0fa", "#14181f", "#4a5360", "#dde1e6", "#c4cad3", "#f5f6f8", "#e6e9ed",
+];
 
 /** The custom properties declared in every top-level `selector { ... }` block of a stylesheet. */
 function vars(css: string, selector: string): Map<string, string> {
@@ -45,7 +56,6 @@ function resolve(file: string, properties: Map<string, string>, name: string): s
 const TOOL = vars(TOKENS, ":root");
 const tool = (name: string) => resolve("src/tokens.css", TOOL, name);
 const HOME_ROOT = vars(HOME, ":root");
-const HERO = new Map([...HOME_ROOT, ...vars(HOME, ".hero")]);
 
 test("the tool's brand colours equal the home page's", () => {
   for (const name of BRAND) {
@@ -54,21 +64,7 @@ test("the tool's brand colours equal the home page's", () => {
     assert.equal(
       TOOL.get(name)?.toLowerCase(),
       home.toLowerCase(),
-      `src/tokens.css ${name} is ${TOOL.get(name)} but src/site/home.css ${name} is ${home}: the brand palette lives in both; change both`,
-    );
-  }
-});
-
-test("the home page's picture of the tool uses the tool's colours", () => {
-  const pictured = [...HERO.keys()].filter((name) => name.startsWith("--t-"));
-  assert.ok(pictured.length > 0, "src/site/home.css .hero declares no --t-* colours");
-  for (const name of pictured) {
-    const role = `--${name.slice("--t-".length)}`;
-    assert.ok(TOOL.has(role), `src/site/home.css .hero ${name} has no ${role} in src/tokens.css: picture only colours the tool has`);
-    assert.equal(
-      resolve("src/site/home.css", HERO, name),
-      tool(role),
-      `src/site/home.css .hero ${name} differs from src/tokens.css ${role}: keep the picture in step with the tool`,
+      `src/tokens.css ${name} is ${TOOL.get(name)} but src/site/home.css ${name} is ${home}: the palette lives in both; change both`,
     );
   }
 });
@@ -80,23 +76,38 @@ test("the report's colours equal the tool's", () => {
   }
 });
 
-test("the picture's drawing uses no colour the tool does not", () => {
-  const start = HOME_PAGE.indexOf('<a class="frame"');
-  assert.ok(start >= 0, 'index.html has no <a class="frame"> picture of the tool');
-  const frame = HOME_PAGE.slice(start, HOME_PAGE.indexOf("</a>", start));
-  const painted = [
-    ...[...frame.matchAll(/\b(fill|stroke|stop-color)="([^"]*)"/g)].map(([, attribute, value]) => ({ attribute, value })),
-    ...[...frame.matchAll(/\bstyle="([^"]*)"/g)].flatMap(([, style]) =>
-      [...style.matchAll(/(color|background(?:-color)?|fill|stroke)\s*:\s*([^;]+)/g)].map(([, attribute, value]) => ({ attribute, value: value.trim() }))),
-  ];
-  assert.ok(painted.length > 0, "index.html's picture has no colours to check");
-  for (const { attribute, value } of painted) {
-    if (/^#fff(fff)?$/i.test(value)) continue; // the logo's white bars: --paper
-    const ref = /^var\((--t-[\w-]+)\)$/.exec(value);
-    assert.ok(ref, `index.html's picture paints ${attribute} ${value}: paint it with a .hero --t-* colour such as var(--t-up), so the picture follows src/tokens.css`);
-    assert.ok(HERO.has(ref[1]), `index.html's picture paints ${attribute} with ${ref[1]}, which src/site/home.css .hero does not declare`);
+test("the 404 page's own copy of the design equals the home page's", () => {
+  const copied = vars(withoutComments(NOT_FOUND), ":root");
+  for (const name of ["--ink", "--paper", "--blue", "--lime", "--title", "--body", "--edge"]) {
+    assert.ok(copied.has(name), `public/404.html :root has no ${name}: it is served without a build, so it needs its own copy`);
   }
-  assert.doesNotMatch(HOME, /\[(?:fill|stroke)\s*=/, "src/site/home.css restyles the picture by its attributes: paint it in index.html with var(--t-*)");
+  // The phone block redeclares some sizes, and vars() keeps the last one in each file.
+  for (const [name, value] of copied) {
+    assert.equal(value, HOME_ROOT.get(name), `public/404.html ${name} is ${value} but src/site/home.css has ${HOME_ROOT.get(name)}: change both`);
+  }
+});
+
+test("every color on the public pages is named once, in home.css :root", () => {
+  const colour = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab|lab|lch|color)a?\(/i;
+  assert.equal(colour.exec(HOME.replace(/:root\s*\{[^}]*\}/, ""))?.[0], undefined, "src/site/home.css uses a color outside :root: name it there");
+  assert.equal(colour.exec(SITE)?.[0], undefined, "src/site/site.css uses a color of its own: use a name from home.css");
+  for (const page of PUBLIC_PAGES) {
+    const painted = [...read(page).matchAll(/\b(?:fill|stroke|stop-color|style)="([^"]*)"/g)].map((match) => match[1]);
+    for (const value of painted) {
+      if (value === "#fff") continue; // the mark's white bars
+      assert.equal(colour.exec(value)?.[0], undefined, `${page} paints ${value}: use a name from src/site/home.css`);
+    }
+  }
+});
+
+test("the favicon is the mark in the header, in the same blue", () => {
+  const shapes = (svg: string) => [...svg.matchAll(/<rect\b[^>]*>/g)].map((match) => match[0]);
+  const blue = HOME_ROOT.get("--blue") ?? "";
+  for (const page of PUBLIC_PAGES) {
+    const mark = /<a class="brand" href="\/">(<svg[\s\S]*?<\/svg>)/.exec(read(page));
+    assert.ok(mark, `${page} has no mark in its header`);
+    assert.deepEqual(shapes(mark[1].replace("var(--blue)", blue)), shapes(FAVICON), `${page} draws a mark that differs from public/favicon.svg`);
+  }
 });
 
 test("the tool loads Instrument Sans from this site, as the home page does", () => {
@@ -116,12 +127,14 @@ test("the tool loads Instrument Sans from this site, as the home page does", () 
   assert.match(preload, /\scrossorigin\b/, "app/index.html's font preload has no crossorigin, so the browser fetches the font twice");
 });
 
-test("the tool uses no colour of the old palette", () => {
-  for (const [file, text] of [["src/tokens.css", TOKENS], ["src/app/styles.css", STYLES], ["src/app/report.ts", REPORT]]) {
-    for (const old of OLD_PALETTE) {
-      assert.ok(!text.toLowerCase().includes(old), `${file} still uses the old palette colour ${old}`);
-    }
+test("nothing uses a colour of an old palette", () => {
+  const files = ["src/tokens.css", "src/app/styles.css", "src/app/report.ts", "src/site/home.css", "src/site/site.css", "public/favicon.svg", "app/index.html", ...PUBLIC_PAGES];
+  for (const file of files) {
+    const text = read(file).toLowerCase();
+    for (const old of OLD_PALETTE) assert.ok(!text.includes(old), `${file} still uses the old palette colour ${old}`);
+    const name = /--(sun|plum|plum-2|blush|cream)\b/.exec(text);
+    assert.equal(name, null, `${file} still names the old palette colour ${name?.[0]}`);
   }
-  const brand = /var\(--(sun|plum|plum-2|blush|paper)\)/.exec(STYLES);
+  const brand = new RegExp(`var\\((${BRAND.join("|")})\\)`).exec(STYLES);
   assert.equal(brand, null, `src/app/styles.css uses ${brand?.[0]}: style with role tokens such as --text or --accent, not brand colours`);
 });
