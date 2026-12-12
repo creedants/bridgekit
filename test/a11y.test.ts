@@ -320,7 +320,7 @@ class HarnessElement extends HarnessNode {
     if (harnessDocument.activeElement === this) harnessDocument.activeElement = harnessDocument.body;
   }
 
-  scrollIntoView(): void {}
+  scrollIntoView(_options?: unknown): void {}
 
   getBoundingClientRect() {
     return { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 };
@@ -767,6 +767,47 @@ test("the results tabs move and select with the arrow, Home and End keys", async
     event = await pressKey(mounted, harnessDocument.activeElement, "Tab");
     assert.equal(event.defaultPrevented, false, "a key the strip ignores is left alone");
   } finally {
+    await mounted.unmount();
+  }
+});
+
+test("the arrows, Home, End and a click bring the whole selected tab into view once its bolder label is drawn", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("?sample=1000", queued(raw));
+  const scrolls: { label: string; selected: string | null; focused: boolean; options: unknown }[] = [];
+  const scrollIntoView = HarnessElement.prototype.scrollIntoView;
+  HarnessElement.prototype.scrollIntoView = function (this: HarnessElement, options?: unknown): void {
+    if (this.getAttribute("role") !== "tab") return;
+    scrolls.push({
+      label: this.textContent,
+      selected: this.getAttribute("aria-selected"),
+      focused: harnessDocument.activeElement === this,
+      options,
+    });
+  };
+  try {
+    await waitForSampleRun(mounted);
+    const tabs = tabButtons(mounted.container);
+    const last = tabs[tabs.length - 1].textContent;
+    tabs[0].focus();
+    assert.deepEqual(scrolls, [], "a result opens without moving its tabs");
+
+    const brought = (how: string, label: string) => {
+      const inView = { label, selected: "true", focused: true, options: { inline: "nearest", block: "nearest", behavior: "instant" } };
+      assert.deepEqual(scrolls.splice(0), [inView], `${how} brings the ${label} tab into view`);
+    };
+    for (const tab of tabs.slice(1)) {
+      await pressKey(mounted, harnessDocument.activeElement, "ArrowRight");
+      brought("Right Arrow", tab.textContent);
+    }
+    await pressKey(mounted, harnessDocument.activeElement, "Home");
+    brought("Home", "Bridge");
+    await pressKey(mounted, harnessDocument.activeElement, "End");
+    brought("End", last);
+    await selectResultsTab(mounted, "Price gaps");
+    brought("a click", "Price gaps");
+  } finally {
+    HarnessElement.prototype.scrollIntoView = scrollIntoView;
     await mounted.unmount();
   }
 });

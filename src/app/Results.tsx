@@ -1,4 +1,5 @@
 import { Fragment, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   measureName,
   type BridgeConfig,
@@ -158,6 +159,13 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
     { id: "setup", label: "Setup check" },
     { id: "check", label: warnings.length ? `Data check (${warnings.length})` : "Data check" },
   ];
+  // A selected tab's label is bolder and so wider, so the strip can only tell how far to scroll once it has rendered.
+  const openTab = (id: Tab) => {
+    flushSync(() => setTab(id));
+    const opened = tabEls.current[tabs.findIndex((entry) => entry.id === id)];
+    opened?.focus();
+    opened?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "instant" });
+  };
 
   return (
     <>
@@ -193,14 +201,13 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
             aria-controls={panelId}
             // The roving tabindex follows the selection, so the strip needs no second focus state.
             tabIndex={tab === entry.id ? 0 : -1}
-            onClick={() => setTab(entry.id)}
+            onClick={() => openTab(entry.id)}
             onKeyDown={(e) => {
               const next = tabAfterKey(e.key, i, tabs.length);
               if (next === null) return;
               // Home, End and the arrows would move the page or the strip without this.
               e.preventDefault();
-              setTab(tabs[next].id);
-              tabEls.current[next]?.focus();
+              openTab(tabs[next].id);
             }}
           >
             {entry.label}
@@ -259,7 +266,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
                                   onMovers={() => {
                                     showMovers(e.key);
                                     // The link leaves with its panel, so focus moves to the tab it opened.
-                                    tabEls.current[tabs.findIndex((entry) => entry.id === "movers")]?.focus();
+                                    openTab("movers");
                                   }}
                                 />
                               </td>
