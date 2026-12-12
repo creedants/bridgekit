@@ -1,0 +1,8 @@
+- In the tool, the header no longer covers the result's title, an error or the setup's controls, whatever the window's width or text size.
+- The tab you choose, with the arrow keys or with a click, is shown whole when the row of tabs is wider than the screen.
+- On a touch screen the rows you can open in Movers are taller, so they are easier to tap.
+- Small bridges leave out an effect's label where it would run into another label or a bar. The tooltip still has every value.
+- The note under the match table now says that "New configurations" holds what did not match exactly.
+- On a touch screen the line above a file's first rows no longer says where the setup is or which key to press.
+- On a phone a wide table in the downloaded report scrolls by itself, and the page stays still.
+- Below 720 px the Guide shows narrower pictures of the tool that can be read on a phone.
