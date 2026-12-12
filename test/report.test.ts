@@ -387,6 +387,19 @@ test("a section heading with an attribute still bounds its own table", () => {
   assert.deepEqual(tableRows(html, "Bridge"), BRIDGE_BASELINE, "a Bridge heading with an attribute lost its table");
 });
 
+test("every report table scrolls by itself, takes keyboard focus and has its heading's words as its name", () => {
+  const html = build({ accounts: { column: "Customer & region", groups: [] } });
+  const sections = sectionsOf(html);
+  assert.equal(sections.length, 6, "the report has six sections");
+  for (const { text, start, end } of sections) {
+    assert.ok(
+      html.slice(start, end).startsWith(`\n<div class="scroll" role="region" aria-label="${text}" tabindex="0"><table`),
+      `the ${text} table has no scrolling box named ${text}`,
+    );
+  }
+  assert.match(html, /\.scroll\{overflow-x:auto\}@media print\{\.scroll\{overflow:visible\}\}/, "the box scrolls on a screen and not on paper");
+});
+
 test("a section lookup rejects a heading that is missing, duplicated or renamed", () => {
   const html = build();
   assert.equal(tableRows(html, "Bridge").length, BRIDGE_BASELINE.length, "the unedited report does not read the Bridge table");
