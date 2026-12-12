@@ -1110,6 +1110,57 @@ async function setupFold(browser, origin) {
   console.log("ok  setup fold: a bridge takes the full width with the setup out of reach, and Edit setup brings it back as it was");
 }
 
+/**
+ * The header stays in view, and wraps on a phone, beside a wide title or at enlarged text. What a calculation
+ * or Edit setup brings to the top has to land wholly below it, focus ring included, at whatever height it has.
+ */
+async function headerClear(browser, origin) {
+  const sizes = [[728, 1], [390, 1], [390, 2]];
+  const told = [];
+  for (const [width, text] of sizes) {
+    await browser.size(width, 900);
+    await browser.goto(`${origin}/app/?sample=1000`);
+    const ready = "!!document.querySelector('.edit-setup') && !document.querySelector('.status').textContent";
+    await browser.waitFor(ready);
+    if (text !== 1) {
+      // Every text size in the style sheets, so a result drawn later is enlarged as well.
+      await browser.evalJs(`(() => {
+        const enlarge = (rules) => {
+          for (const rule of rules) {
+            if (rule.cssRules) enlarge(rule.cssRules);
+            const size = rule.style?.getPropertyValue("font-size");
+            if (size) rule.style.setProperty("font-size", size.replace(/([\\d.]+)px/g, (_, px) => px * ${text} + "px"), rule.style.getPropertyPriority("font-size"));
+          }
+        };
+        for (const sheet of document.styleSheets) enlarge(sheet.cssRules);
+      })()`);
+      await browser.sleep(300);
+    }
+    const clear = async (what, selector) => {
+      const at = JSON.parse(
+        await browser.evalJs(`(() => {
+          const el = document.querySelector(${JSON.stringify(selector)});
+          // The focus ring is 3px wide and up to 3px out.
+          const box = el.getBoundingClientRect();
+          return JSON.stringify({ focus: document.activeElement === el, gap: box.top - 6 - document.querySelector(".topbar").getBoundingClientRect().bottom, below: box.bottom + 6 - innerHeight });
+        })()`),
+      );
+      if (!at.focus || at.gap < 0 || at.below > 0) {
+        fail(`header clear: at ${width} px and ${text * 100}% text, ${what} leaves its target at ${JSON.stringify(at)}`);
+      }
+      told.push(at.gap);
+    };
+    await browser.evalJs("document.querySelector('.edit-setup').click()");
+    await clear("Edit setup", "aside select");
+    await browser.evalJs("window.smokeTitle = document.querySelector('.results-title'); scrollTo(0, 0); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))");
+    await browser.waitFor(`document.querySelector('.results-title') !== window.smokeTitle && ${ready}`);
+    await browser.sleep(200);
+    await clear("Ctrl+Enter", ".results-title");
+  }
+  console.log(`ok  header clear: ${told.length} targets land at least ${Math.min(...told).toFixed(1)} px below the header at normal and enlarged text`);
+  await browser.size(1360, 1000);
+}
+
 async function drive(browser, origin, rows) {
   console.log(`browser: ${(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)).json()).Browser}`);
   await browser.size(1360, 1000);
@@ -1660,6 +1711,7 @@ async function drive(browser, origin, rows) {
     await pendingPaste(browser, origin);
     await sampleLinkPaste(browser, origin);
     await setupFold(browser, origin);
+    await headerClear(browser, origin);
 
     await setDataFile(fixtures.formattedPath);
     await addAttribute("product");

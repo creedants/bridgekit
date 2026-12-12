@@ -330,6 +330,25 @@ function useEngine(): EngineState {
   return useSyncExternalStore(watchEngine, () => engine);
 }
 
+/** The room kept between the header and what is scrolled or focused below it. */
+const HEADER_ROOM = 16;
+
+/**
+ * Keeps `--clear-top` at the header's height, which grows when its buttons or its words wrap. Without
+ * ResizeObserver the stylesheet's height for one line stays.
+ */
+function keepClearOf(header: HTMLElement | null): (() => void) | undefined {
+  const page = header?.parentElement;
+  if (!header || !page || typeof ResizeObserver === "undefined") return;
+  const measure = () => {
+    page.style.setProperty("--clear-top", `${Math.ceil(header.getBoundingClientRect().height) + HEADER_ROOM}px`);
+  };
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(header, { box: "border-box" });
+  return () => observer.disconnect();
+}
+
 type TaskKind = "periods" | "calc" | "export" | "import";
 
 const SETUP_FILE = "pvm-bridge-setup.json";
@@ -399,6 +418,8 @@ export function App() {
   const scrollAfterRun = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => keepClearOf(topbarRef.current), []);
   // Clear data reloads on purpose, so it must not ask whether to leave.
   const leaving = useRef(false);
 
@@ -870,7 +891,7 @@ export function App() {
         if (file) loadFile(file);
       }}
     >
-      <header className="topbar">
+      <header className="topbar" ref={topbarRef}>
         <a className="wordmark" href="/">
           <svg className="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--blue)" /><rect x="6" y="17" width="5" height="9" fill="#fff" /><rect x="13.5" y="12" width="5" height="5" fill="#fff" opacity=".75" /><rect x="21" y="6" width="5" height="20" fill="#fff" /></svg>
           PVM Bridge

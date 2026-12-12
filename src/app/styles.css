@@ -73,7 +73,8 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-.shell { --edge: clamp(16px, 2.6vw, 40px); min-height: 100vh; display: flex; flex-direction: column; }
+/* --clear-top is the header's height and 16px more. App.tsx sets it; 80px is right while the header is on one line. */
+.shell { --clear-top: 80px; --edge: clamp(16px, 2.6vw, 40px); min-height: 100vh; display: flex; flex-direction: column; }
 /* The header is ink, as on the site's other pages. */
 .topbar {
   --text: var(--bar-text); --text-2: var(--bar-text-2); --text-3: var(--bar-text-2);
@@ -111,7 +112,8 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .workspace { display: grid; grid-template-columns: 312px minmax(0, 1fr); flex: 1; }
 .workspace.folded { grid-template-columns: minmax(0, 1fr); }
 aside { background: var(--panel); padding: 12px 20px 24px; }
-aside :is(select, input, button) { scroll-margin-block: 80px; }
+/* The foot of a long setup is sticky too. */
+aside :is(a, button, select, input, summary) { scroll-margin-block: var(--clear-top) 80px; }
 /* A folded setup keeps its boxes, so every list inside stays scrolled where it was. Hidden this way, nothing in it takes focus. */
 aside[hidden] { display: block; visibility: hidden; position: absolute; width: 312px; height: 0; padding-block: 0; overflow: hidden; }
 main { padding: 24px var(--edge) 48px; min-width: 0; }
@@ -157,7 +159,7 @@ fieldset p { margin: 0; }
 .run .hint { margin: 0; }
 .keep { padding-top: 8px; display: grid; gap: 8px; }
 /* Clears the sticky top bar when a result or an error is scrolled into view, or a control takes focus. */
-.results-anchor .results-title, .error, main :is(a, button, select, input, [tabindex]) { scroll-margin-top: 80px; }
+.results-anchor .results-title, .error, main :is(a, button, select, input, summary, [tabindex]) { scroll-margin-top: var(--clear-top); }
 .results-title:focus { outline: none; }
 .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 16px; }
 .title-row > span { margin-left: auto; font-size: 16px; }
@@ -169,7 +171,7 @@ fieldset p { margin: 0; }
   /* Alone on its line, a button without an edge lines up by its words. */
   .legend > .quiet { margin-left: -7px; }
 }
-.edit-setup { scroll-margin-block: 80px; min-height: 36px; gap: 8px; font-size: 16px; }
+.edit-setup { scroll-margin-block: var(--clear-top) 80px; min-height: 36px; gap: 8px; font-size: 16px; }
 .edit-setup[aria-expanded="false"] { border-color: var(--action); background: var(--action); color: var(--action-text); }
 .edit-setup[aria-expanded="false"]:hover { background: var(--action); box-shadow: inset 0 0 0 2px currentColor; }
 .toolbar .error { max-width: 100%; margin: 0; }
