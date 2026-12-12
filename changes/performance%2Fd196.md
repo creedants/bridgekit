@@ -1,0 +1,4 @@
+- The home page has a new design. It shows the sample's change in sales as a table and a chart, and you can switch between two ways of grouping the same data to see the price step change.
+- Every other public page, the checkout page and the page shown for a wrong address now share the new header, footer, type and colors.
+- The tool uses the new blue, ink and paper colors. The HTML report, the logo and the picture shown when a link is shared match it.
+- The grouping article shows two of its figures rounded the way the tool rounds them, so each column adds up to the change in sales.

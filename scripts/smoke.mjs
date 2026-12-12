@@ -2811,7 +2811,7 @@ const FONT_LOADED = `document.fonts.ready.then(() => [...document.fonts].some((f
  * @typedef {{ path: string, ready: string }} Page
  */
 const APP = { path: "/app/?sample", ready: "!!document.querySelector('.kpis') && !!document.querySelector('.bridge table')" };
-const HOME = { path: "/", ready: "!!document.querySelector('.hero svg.wf-wide')" };
+const HOME = { path: "/", ready: "!!document.querySelector('.stage .water.full .last')" };
 
 /**
  * One picture on the site. The gallery loop is its only writer.
@@ -2837,57 +2837,46 @@ async function openFirstMover(browser) {
   await browser.waitFor("document.querySelector('.dense thead th')?.textContent.trim() === 'finish'", 240);
 }
 
-/** The social card's title and dataset line. Beyond the chart's own labels, these are the only words it shows. */
-const CARD_HEADER = ["Sales bridge", "2025 to 2026", "Model › Finish › Color › Material"];
+/** The words of the home page the social card keeps. Beyond the chart's own labels, these are the only words it shows. */
+const CARD_WORDS = ["PVM Bridge", "See why sales moved.", "Sample sales · 2025 to 2026", "+12,541,278", "(+21.7%)"];
 
 /**
- * The parts of the home page the card hides, and the sizes it gives the picture. The hero's own rules do the rest:
- * below the 1240 px breakpoint the picture keeps its corners, window dots and logo, as a 1200 px visitor sees it.
- * The card alone tilts it, and puts it back on the sun band and soft plum shadow it has always had in place of the
- * page's dark stage. The bars stand still. The chart's text grows so its labels still read in a small link preview.
+ * The parts of the home page the card hides, and the sizes it gives the rest. The headline and the total share a row
+ * above the full configuration chart, and the labels grow so they still read in a small link preview.
  */
 const CARD_CSS = `
-  .hero { padding: 0; }
-  .hero .hero-grid { max-width: none; padding: 0; }
-  .hero .copy, .hero .peek, .hero .kpis, .hero .tabs, .hero .legend { display: none; }
-  .hero figure { height: 630px; margin: 0; padding: 0 64px; display: flex; align-items: center; background: var(--sun); box-shadow: none; }
-  .hero figure::before { display: none; }
-  .hero .frame { width: 100%; max-width: none; transform: rotate(-1.5deg); box-shadow: 0 0 0 1px rgba(66, 32, 61, .10), 0 2px 4px rgba(66, 32, 61, .06), 0 24px 60px -12px rgba(66, 32, 61, .35); }
-  .hero .chrome { height: 60px; gap: 1.1rem; padding: 0 1.4rem; }
-  .hero .app-name { font-size: 1.25rem; gap: .6rem; }
-  .hero .app-name svg { width: 26px; height: 26px; }
-  .hero .dataset { font-size: 1.05rem; overflow: visible; }
-  .hero .dataset span + span { margin-left: 1.25rem; }
-  .hero .body { padding: 1rem 1.5rem 1.25rem; }
-  .hero .wf .ax, .hero .wf .cat { font-size: 12.5px; }
-  .hero .wf .val { font-size: 13px; }
-  .hero .wf rect { animation: none; }
+  :root { --edge: 56px; }
+  body { height: 630px; overflow: hidden; background: var(--ink); }
+  .nav nav, main > :not(.stage), footer, .topic, .lead, .act, .pick, .read, .sr { display: none !important; }
+  .nav .wrap { min-height: 92px; }
+  .brand { gap: 14px; font-size: 32px; }
+  .brand svg { width: 42px; height: 42px; }
+  .stage .wrap { display: grid; grid-template-columns: 1fr auto; align-items: end; }
+  .stage section { display: contents; }
+  .intro, .controls { margin: 0; padding: 30px 0 38px; border: 0; }
+  h1 { font-size: 66px; }
+  .summary { gap: 4px; text-align: right; }
+  .summary span { font-size: 20px; }
+  .summary strong { font-size: 36px; line-height: 1.15; }
+  .plot { grid-column: 1 / -1; }
+  .water.full { height: 322px; margin: 0 0 0 48px; }
+  .tick span { font-size: 17px; }
+  .col { font-size: 18px; }
+  .val { font-size: 20px; }
 `;
 
-/**
- * Turns the served home page into the social card: hides every body child that does not hold the hero, adds CARD_CSS,
- * and writes CARD_HEADER into the picture's title bar. Runs in the page.
- */
-function dressHero([css, title, ...dataset]) {
-  const hero = document.querySelector("section.hero");
-  for (const child of document.body.children) if (!child.contains(hero)) child.hidden = true;
+/** Adds CARD_CSS to the served home page and returns the visible words beyond `words` and the chart's labels, and the ones of them that do not show. Runs in the page. */
+function dressCard([css, words]) {
   document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
-  document.querySelector(".hero .app-name").lastChild.data = title;
-  document.querySelector(".hero .dataset").replaceChildren(...dataset.map((text) => Object.assign(document.createElement("span"), { textContent: text })));
-  return true;
-}
-
-/** The visible words beyond `header` and the shown chart's labels, and the ones of them that do not show. Runs in the page. */
-function cardWords(header) {
   const extra = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node; (node = walker.nextNode()); ) {
     const text = node.data.trim();
     if (text && node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) extra.push(text);
   }
-  const labels = [...document.querySelectorAll(".hero svg.wf-wide text")].map((label) => label.textContent.trim());
+  const labels = [...document.querySelectorAll(".water.full :is(.tick span, .cat, .val [aria-hidden])")].map((label) => label.textContent.trim());
   const missing = [];
-  for (const word of [...header, ...labels]) {
+  for (const word of [...words, ...labels]) {
     const at = extra.indexOf(word);
     if (at < 0) missing.push(word);
     else extra.splice(at, 1);
@@ -2896,18 +2885,30 @@ function cardWords(header) {
 }
 
 /** @type {Picture["show"]} */
-async function heroAsCard(browser) {
-  await browser.evalJs(`(${dressHero})(${JSON.stringify([CARD_CSS, ...CARD_HEADER])})`);
-  const { extra, missing } = await browser.evalJs(`(${cardWords})(${JSON.stringify(CARD_HEADER)})`);
+async function homeAsCard(browser) {
+  const { extra, missing } = await browser.evalJs(`(${dressCard})(${JSON.stringify([CARD_CSS, CARD_WORDS])})`);
   const quote = (words) => words.map((word) => JSON.stringify(word)).join(", ");
-  if (extra.length) fail(`gallery: the social card shows words beyond today's card: ${quote(extra)}. No image was changed.`);
+  if (extra.length) fail(`gallery: the social card shows words beyond CARD_WORDS and its chart: ${quote(extra)}. No image was changed.`);
   if (missing.length) fail(`gallery: the social card does not show ${quote(missing)}. No image was changed.`);
+}
+
+/** The header's mark alone, filling the picture on a clear ground. @type {Picture["show"]} */
+async function markAlone(browser) {
+  await browser.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
+  await browser.evalJs(`(() => {
+    const mark = document.querySelector(".brand svg");
+    mark.style.cssText = "display: block; width: 512px; height: 512px";
+    document.documentElement.style.background = document.body.style.background = "none";
+    document.body.replaceChildren(mark);
+    return true;
+  })()`);
 }
 
 const GUIDE = /** @type {const} */ ([1280, 860]);
 /**
- * Every picture of the tool on the site, in the order they are taken: opening a mover changes the app's state.
- * Each AVIF budget is its size before the plum look plus about 5%. og-bridge's limit lives in test/sitemap.test.ts.
+ * The pictures of the tool this mode makes, then the social card and the logo made from the home page, in the order they
+ * are taken: opening a mover changes the app's state, and the logo is what is left of the card's page.
+ * Each AVIF budget is its first size plus about 5%. og-bridge's limit lives in test/sitemap.test.ts.
  * @type {readonly Picture[]}
  */
 const PICTURES = [
@@ -2915,7 +2916,8 @@ const PICTURES = [
   { name: "g-movers", page: APP, size: GUIDE, avifBytes: 40_000, show: openFirstMover },
   { name: "g-price", page: APP, size: GUIDE, avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
   { name: "g-setup", page: APP, size: GUIDE, avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('table.narrow-wide tbody tr')") },
-  { name: "og-bridge", page: HOME, size: [1200, 630], avifBytes: null, show: heroAsCard },
+  { name: "og-bridge", page: HOME, size: [1200, 630], avifBytes: null, show: homeAsCard },
+  { name: "logo-512", page: HOME, size: [512, 512], avifBytes: null, show: markAlone },
 ];
 
 /**
@@ -3007,6 +3009,8 @@ if (gallery) {
   try {
     console.log(`gallery: avifenc ${avifencVersion()}`);
     server = await serve(target);
+    DEBUG_PORT = await freePort();
+    if (!DEBUG_PORT) fail("gallery: no free debugging port. No image was changed.");
     await captureGallery(server.origin);
   } catch (error) {
     failure = error;

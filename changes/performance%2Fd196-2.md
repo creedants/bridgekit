@@ -1,0 +1,4 @@
+- The public pages stay readable at twice the text size on phones and desktops. Links in the header, footer and method example are at least 44 pixels wide and high under a finger.
+- The home page shows one complete, labelled bridge in a browser that cannot run its grouping switch, and the opening of each page prints in dark text.
+- On a phone, the tables in the guide and on the method page line their headings up with the values below them. Headings with nothing left below them, there and in the price-volume-mix article, are no longer shown.
+- The privacy page links its claim that your sales file never leaves your computer to the steps for checking it. The terms link to the same steps.

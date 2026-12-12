@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { applyFeatureBlocks } from "../scripts/feature-blocks.ts";
-import { signedWhole } from "../src/app/format.ts";
+import { percent, signedPercent, signedWhole, whole } from "../src/app/format.ts";
 import { openDatabase } from "../src/duckdb.ts";
-import { effectColumns, runBridge } from "../src/engine.ts";
+import { effectColumns, priceDistribution, priceGaps, runBridge } from "../src/engine.ts";
 import { roundEffects } from "../src/summary.ts";
 import { resolveSample } from "../src/synth.ts";
 
@@ -15,12 +15,10 @@ const APP_DESCRIPTION =
   "A price-volume-mix bridge that works across several product attributes at once. Runs in your browser, so your sales file is never uploaded. Free and open source.";
 const TERMS_DESCRIPTION =
   "The terms for using PVM Bridge: the free tool, the open-source license, what we provide and what we do not, and how to contact us.";
-const PRO_FEATURES = [
-  "Saved workspaces across devices",
-  "Shared setups for a team",
-  "AI commentary on each bridge",
-  "PowerPoint export",
-];
+const PRO_FEATURES =
+  "Planned features include saved workspaces across devices, shared setups for a team, PowerPoint export and AI commentary on each bridge.";
+const PRICING_TEXT =
+  `Free $0 The whole tool. No row limit. Open the tool → Pro is planned. $19 per user per month, expected No launch date yet. ${PRO_FEATURES} AI commentary would send the bridge totals, never your file, to Anthropic's Claude. See the privacy page Follow on GitHub`;
 
 type Page = { file: string; address: string };
 
@@ -39,7 +37,7 @@ const PAGES: Page[] = [
 ];
 
 const ROOT_PAGES = PAGES.filter((page) => !page.file.includes("/"));
-const IMAGE_PAGES = ["guide.html", "index.html"];
+const IMAGE_PAGES = ["guide.html"];
 
 function readPage(file: string): string {
   return readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -51,8 +49,6 @@ const SITEMAP_LASTMOD = new Map(
     (match) => [match[1], match[2]],
   ),
 );
-
-type PlanCard = { attributes: Map<string, string>; inner: string };
 
 function classTokensOf(attributes: Map<string, string>): string[] {
   return (attributes.get("class") ?? "").split(/\s+/).filter(Boolean);
@@ -76,59 +72,6 @@ function visibleWordsOf(html: string): string[] {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
   return collapseSpaces(decoded).split(" ").filter(Boolean);
-}
-
-function planCardsOf(html: string): PlanCard[] {
-  const cards: Array<PlanCard & { start: number }> = [];
-  const open: Array<{ start: number; innerStart: number; tag: string }> = [];
-  for (const match of html.matchAll(/<(\/?)div\b[^>]*>/gi)) {
-    const start = match.index ?? 0;
-    if (match[1] === "/") {
-      const card = open.pop();
-      if (card === undefined) continue;
-      const attributes = attributesOf(card.tag);
-      if (!classTokensOf(attributes).includes("plan")) continue;
-      cards.push({
-        start: card.start,
-        attributes,
-        inner: html.slice(card.innerStart, start),
-      });
-    } else {
-      open.push({ start, innerStart: start + match[0].length, tag: match[0] });
-    }
-  }
-  return cards
-    .sort((left, right) => left.start - right.start)
-    .map(({ attributes, inner }) => ({ attributes, inner }));
-}
-
-function plannedFeaturesOf(html: string, label: string): string[] {
-  const card = planCardsOf(html).find((candidate) =>
-    [...candidate.inner.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)].some(
-      (span) => {
-        const tokens = classTokensOf(attributesOf(span[0]));
-        return (
-          tokens.includes("tag") &&
-          tokens.includes("muted") &&
-          collapseSpaces(span[1]) === "Planned"
-        );
-      },
-    ),
-  );
-  if (card === undefined) {
-    throw new Error(
-      `${label} has no plan card that says Planned: keep the <div class="plan"> whose <span class="tag muted"> reads Planned`,
-    );
-  }
-  const list = /<ul\b[^>]*>([\s\S]*?)<\/ul>/i.exec(card.inner);
-  if (list === null) {
-    throw new Error(
-      `${label} has a plan card that says Planned but no <ul>: keep one list of the planned features in it`,
-    );
-  }
-  return [...list[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((item) =>
-    collapseSpaces(item[1].replace(/<small\b[^>]*>[\s\S]*?<\/small>/gi, "")),
-  );
 }
 
 function headOf(file: string, html: string): string {
@@ -268,13 +211,11 @@ test("the gallery images declare their size, live in a picture and have AVIF sou
         "async",
         `${file} has an image ${src} without decoding="async": add it to the <img>`,
       );
-      if (file === "guide.html") {
-        assert.equal(
-          attributes.get("loading"),
-          "lazy",
-          `${file} has an image ${src} without loading="lazy": add it to the <img>`,
-        );
-      }
+      assert.equal(
+        attributes.get("loading"),
+        "lazy",
+        `${file} has an image ${src} without loading="lazy": add it to the <img>`,
+      );
       const size = pngSizeOf(file, src);
       assert.equal(
         attributes.get("width"),
@@ -449,12 +390,14 @@ test("the home page carries one structured-data block with WebSite and Organizat
   checkHomeStructuredData("index.html", readPage("index.html"));
 });
 
-test("the home page carries fewer than 600 visible words", () => {
-  const words = visibleWordsOf(readPage("index.html"));
-  assert.ok(
-    words.length < 600,
-    `index.html has ${words.length} visible words: cut the page to fewer than 600 and keep the short landing copy`,
-  );
+test("the home page carries fewer than 750 visible words", () => {
+  // Only one grouping shows at a time, a screen reader's full amounts stand beside the short ones, and the line .fixed holds stands in for the switch.
+  const html = readPage("index.html")
+    .replace(/<div class="water model"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "")
+    .replace(/<p class="summary fixed">[\s\S]*?<\/p>/, "")
+    .replace(/<span class="(?:model|sr)"[^>]*>[^<]*<\/span>/g, "");
+  const words = visibleWordsOf(html);
+  assert.ok(words.length < 750, `index.html shows ${words.length} words: cut the page to fewer than 750`);
 });
 
 test("the home page has exactly one h1 and it reads See why sales moved.", () => {
@@ -505,7 +448,7 @@ test("the home page title and description name price-volume-mix", () => {
   );
 });
 
-test("the home page hero drops the axis note and the sample caption", () => {
+test("the home page shows no axis note and no picture caption", () => {
   const html = readPage("index.html");
   for (const removed of [
     "Value axis starts at 40M, not zero, so the steps are visible.",
@@ -515,7 +458,7 @@ test("the home page hero drops the axis note and the sample caption", () => {
   ]) {
     assert.ok(
       !html.includes(removed),
-      `index.html contains ${removed}: the owner removed the chart captions from the hero`,
+      `index.html contains ${removed}: the owner removed the chart captions from the home page`,
     );
   }
 });
@@ -722,107 +665,22 @@ test("the app mount point contains the fallback margin so the page does not shif
   );
 });
 
-test("the Pro plan card lists only the planned features", () => {
-  const features = plannedFeaturesOf(readPage("index.html"), "index.html");
-  assert.deepEqual(
-    features,
-    PRO_FEATURES,
-    `the Pro plan card lists ${features.join(", ")}: it should list exactly ${PRO_FEATURES.join(", ")}`,
-  );
-});
-
-const FREE_PLAN_CARD = `<div class="plan">
-  <span class="tag">Available now</span>
-  <h3>Free</h3>
-  <ul>
-    <li>The full bridge, any number of attributes</li>
-    <li>Excel and CSV export</li>
-  </ul>
-  <a class="button" href="https://example.com/">Open the tool</a>
-</div>`;
-
-const PRO_ITEMS = PRO_FEATURES.map((feature) => `<li>${feature}</li>`);
-
-function planCardMarkup({
-  open = '<div class="plan">',
-  tagClass = "tag muted",
-  listOpen = "<ul>",
-  items = PRO_ITEMS,
-}: {
-  open?: string;
-  tagClass?: string;
-  listOpen?: string;
-  items?: string[];
-} = {}): string {
-  return `${open}
-  <span class="${tagClass}">Planned</span>
-  <h3>Pro</h3>
-  <div class="price">$19</div>
-  ${listOpen}
-  ${items.join("\n  ")}
-  </ul>
-  <a class="button secondary" href="https://example.com/">Follow on GitHub</a>
-</div>`;
+/** The text and links of the Pricing section, up to the next section. */
+function pricingOf(html: string): string {
+  const section = /<section class="plans [^"]*" id="pricing">([\s\S]*?)<\/section>/.exec(html);
+  assert.ok(section, 'index.html has no Pricing section with id="pricing"');
+  return section[1];
 }
 
-const PLAN_PROBES: Array<{
-  name: string;
-  card: string;
-  expected: string[];
-  rejectsProFeatures?: boolean;
-}> = [
-  {
-    name: "extra space in the Pro card opening tag",
-    card: planCardMarkup({ open: '<div  class="plan">' }),
-    expected: PRO_FEATURES,
-  },
-  {
-    name: "an attribute before class on the Pro card",
-    card: planCardMarkup({ open: '<div data-plan="pro" class="plan">' }),
-    expected: PRO_FEATURES,
-  },
-  {
-    name: "<ul > in the Pro card",
-    card: planCardMarkup({ listOpen: "<ul >" }),
-    expected: PRO_FEATURES,
-  },
-  {
-    name: "the Planned tag class tokens reversed",
-    card: planCardMarkup({ tagClass: "muted tag" }),
-    expected: PRO_FEATURES,
-  },
-  {
-    name: "a line break inside an item's text",
-    card: planCardMarkup({
-      items: ["<li>Saved workspaces\n        across devices</li>", ...PRO_ITEMS.slice(1)],
-    }),
-    expected: PRO_FEATURES,
-  },
-  {
-    name: "an attributed fifth item",
-    card: planCardMarkup({
-      items: [...PRO_ITEMS, '<li class="feature">Unexpected feature</li>'],
-    }),
-    expected: [...PRO_FEATURES, "Unexpected feature"],
-    rejectsProFeatures: true,
-  },
-];
-
-test("the Pro plan card extraction tolerates formatting and reads every list item", () => {
-  for (const probe of PLAN_PROBES) {
-    const html = `<div class="plans">${FREE_PLAN_CARD}${probe.card}</div>`;
-    const features = plannedFeaturesOf(html, probe.name);
-    assert.deepEqual(
-      features,
-      probe.expected,
-      `${probe.name} extracted ${features.join(", ")}: it should extract ${probe.expected.join(", ")}`,
-    );
-    if (probe.rejectsProFeatures) {
-      assert.throws(
-        () => assert.deepEqual(features, PRO_FEATURES),
-        `${probe.name} extracted ${features.join(", ")}, which must not match ${PRO_FEATURES.join(", ")}`,
-      );
-    }
+test("the Pricing section promises the planned features and nothing more", () => {
+  const html = readPage("index.html");
+  const promised = `${PRO_FEATURES}</p>`;
+  assert.ok(html.includes(promised), `index.html does not say "${PRO_FEATURES}"`);
+  for (const [build, features] of BUILDS) {
+    const pricing = (page: string) => textOf(pricingOf(applyFeatureBlocks(page, features)));
+    assert.equal(pricing(html), PRICING_TEXT, `the Pricing section of the ${build} build says something other than the approved plans`);
+    const added = html.replace(promised, `${promised}<p>Automatic forecasting.</p>`);
+    assert.notEqual(pricing(added), PRICING_TEXT, "a feature added to the Pro plan goes unnoticed");
   }
 });
 
@@ -858,18 +716,21 @@ test("the styled images scale their width and let the height follow", () => {
   }
 });
 
-test("the home page hero names price-volume-mix (PVM) analysis above the headline", () => {
-  const html = readPage("index.html");
-  const copy = html.indexOf('<div class="copy">');
-  assert.ok(copy !== -1, 'index.html has no <div class="copy"> in the hero: keep the hero copy column');
-  const heading = html.indexOf("<h1", copy);
-  const beforeHeading = html.slice(copy + '<div class="copy">'.length, heading);
-  const texts = [...beforeHeading.matchAll(/<([a-z][a-z0-9]*)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(
-    (match) => collapseSpaces(match[2]),
+test("the home page names price-volume-mix (PVM) analysis above the headline", () => {
+  assert.match(
+    readPage("index.html"),
+    /<p class="topic">Price-volume-mix \(PVM\) analysis<\/p>\s*<h1>/,
+    "index.html does not say Price-volume-mix (PVM) analysis right above the headline",
   );
-  assert.ok(
-    texts.includes("Price-volume-mix (PVM) analysis"),
-    'index.html hero has no element reading Price-volume-mix (PVM) analysis before the h1: restore <p class="eyebrow">Price-volume-mix (PVM) analysis</p> above the headline',
+});
+
+test("the home page names the parts of the tool it does not describe", () => {
+  const also = /<p class="also">([\s\S]*?)<\/p>/.exec(readPage("index.html"));
+  assert.ok(also, 'index.html has no <p class="also"> line');
+  assert.equal(
+    collapseSpaces(also[1].replace(/<[^>]+>/g, "")),
+    "Also Accounts Trend Unmatched Setup check Small bridges Report download",
+    "index.html names other parts of the tool: list the ones the page does not describe",
   );
 });
 
@@ -1052,8 +913,10 @@ test("every site page carries the home page header, footer and look", () => {
     'href="/#pricing"',
   );
   const footer = blockOf("index.html", home, FOOTER, "<footer>");
-  for (const file of SITE_PAGES) {
+  for (const file of [...SITE_PAGES, "pay/index.html", "public/404.html"]) {
     const html = readPage(file);
+    const remote = /<(?:link(?![^>]*rel="canonical")|script|img|source|iframe)\b[^>]*(?:src|srcset|href)="(?:https?:)?\/\/[^"]*"/i.exec(html);
+    assert.equal(remote, null, `${file} loads ${remote?.[0]}: serve everything from this site`);
     assert.equal(
       blockOf(file, html, HEADER, '<header class="nav">'),
       header,
@@ -1064,6 +927,8 @@ test("every site page carries the home page header, footer and look", () => {
       footer,
       `${file} footer differs from the home page: copy index.html's <footer> block`,
     );
+    // The 404 page is served without a build, so it carries its own style. app-theme.test.ts checks its colors and sizes against home.css.
+    if (file === "public/404.html") continue;
     assert.ok(
       /<link\b[^>]*\shref="\/src\/site\/site\.css"/.test(headOf(file, html)),
       `${file} does not link /src/site/site.css: keep the site stylesheet link in the head`,
@@ -1144,58 +1009,117 @@ function textOf(html: string): string {
   return collapseSpaces(html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, ""));
 }
 
-test("the hero picture is a link to the same sample as the hero button", () => {
+test("both sample buttons open the sample under either grouping", () => {
   const html = readPage("index.html");
-  const links = [...html.matchAll(/(<a\b[^>]*>)([\s\S]*?)<\/a>/gi)].map((match) => ({
-    attributes: attributesOf(match[1]),
-    inner: match[2],
-  }));
-  const cta = links.find((link) => textOf(link.inner).startsWith("Try it with sample data"));
-  assert.ok(cta, "index.html has no link reading Try it with sample data: keep the hero button");
-  assert.equal(cta.attributes.get("href"), "/app/?sample", "the hero button no longer opens /app/?sample");
-  const frame = links.find((link) => classTokensOf(link.attributes).includes("frame"));
-  assert.ok(frame, 'index.html has no <a class="frame">: make the hero picture frame a link');
-  assert.equal(
-    frame.attributes.get("href"),
-    cta.attributes.get("href"),
-    `the hero picture links to ${frame.attributes.get("href")}: link it to ${cta.attributes.get("href")}, like the hero button`,
-  );
-  assert.equal(
-    frame.attributes.get("aria-label"),
-    "Try it with sample data",
-    'the hero picture link has no aria-label="Try it with sample data": name the link for screen readers',
-  );
-  assert.ok(
-    frame.inner.includes('class="wf wf-wide"'),
-    "the hero picture link does not hold the bridge drawing: wrap the whole frame",
-  );
+  const buttons = [...html.matchAll(/<a class="cta" href="([^"]*)">([\s\S]*?)<\/a>/g)].filter((match) => match[2].includes("sample"));
+  assert.equal(buttons.length, 2, `index.html has ${buttons.length} sample buttons: keep one at the top and one at the end`);
+  for (const [, href, inner] of buttons) {
+    assert.equal(href, "/app/?sample", "a sample button no longer opens /app/?sample");
+    // The page shows its own setup, so the button says which bridge opens when the page is on Model only.
+    assert.match(inner, /<span class="full">Try it with sample data<\/span><span class="model" hidden>Open full sample<\/span>/);
+  }
+});
+
+/** Every rule of home.css, those inside media queries included, as its selector and its declarations. */
+function homeRules(): Array<{ selector: string; body: string }> {
+  const css = readFileSync(new URL("../src/site/home.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1].trim(), body: match[2] }));
+}
+
+test("the grouping switch is two native radios and starts on the full configuration", () => {
+  const html = readPage("index.html");
+  const group = /<div class="pick" hidden role="radiogroup" aria-label="([^"]+)">([\s\S]*?)<\/div>/.exec(html);
+  assert.ok(group, "index.html has no named radio group");
+  const radios = [...group[2].matchAll(/<label>[\s\S]*?<input type="radio" ([^>]*)\/>([^<]+)<\/span><strong>([^<]+)<\/strong><\/label>/g)];
+  assert.deepEqual(radios.map((radio) => radio[2]), ["Full configuration", "Model only"], "the switch does not offer the two groupings by name");
+  assert.ok(radios.every((radio) => radio[1].includes('name="group"')), "the two radios are not one group, so arrow keys cannot move between them");
+  assert.deepEqual(radios.map((radio) => /\schecked\b/.test(radio[1])), [true, false], "the full configuration is not the one that starts selected");
+  // A reload that restored Model only would show it under a switch the browser drew from the markup.
+  assert.ok(radios.every((radio) => radio[1].includes('autocomplete="off"')), "a radio lets the browser restore an old choice");
+});
+
+test("a browser without :has() shows one complete grouping", () => {
+  const rules = homeRules();
+  const hides = rules.find((rule) => rule.selector === ".model");
+  assert.ok(hides && /display:\s*none/.test(hides.body), "src/site/home.css does not hide the model grouping by default");
+  for (const { selector } of rules.filter((rule) => rule.selector.includes(":has("))) {
+    if (selector.startsWith("@supports")) continue;
+    assert.ok(!selector.replace(/\([^()]*\)/g, "").includes(","), `src/site/home.css lists "${selector}" together: without :has() the whole list is dropped, so give it its own rule`);
+  }
+  for (const { selector } of rules.filter((rule) => /\.full\b/.test(rule.selector) && /display:\s*none/.test(rule.body))) {
+    assert.ok(selector.includes(":has(#by-model:checked)"), `src/site/home.css hides the full grouping with "${selector}", which a browser without :has() would apply`);
+  }
+});
+
+/** The page as a browser shows it when none of its styles arrive: every element but the hidden ones. */
+function withoutStyles(html: string): string {
+  const kept: string[] = [];
+  let hiddenIn = 0;
+  for (const [part, close, name, attributes] of html.matchAll(/<(\/?)([a-z][a-z0-9]*)((?:\s[^<>]*)?)>|<!--[\s\S]*?-->|[^<]+/gi)) {
+    const leaf = !name || /^(?:area|br|hr|img|input|link|meta|source)$/i.test(name) || part.endsWith("/>");
+    if (hiddenIn > 0) {
+      if (!leaf) hiddenIn += close ? -1 : 1;
+    } else if (name && !close && /\shidden(?=[\s=/]|$)/.test(attributes)) {
+      if (!leaf) hiddenIn = 1;
+    } else kept.push(part);
+  }
+  assert.equal(hiddenIn, 0, "a hidden element of the page is never closed");
+  return kept.join("");
+}
+
+test("without its styles the home page shows one labelled bridge whose steps add up", () => {
+  const html = withoutStyles(readPage("index.html"));
+  assert.ok(!html.includes('class="model"') && !html.includes('class="water model"'), "index.html shows Model only content that nothing but a style hides");
+  assert.ok(!textOf(html).includes("Model only") && !html.includes("<input"), "index.html offers the grouping switch without the styles that make it work");
+
+  const amount = (text: string) => Number(text.replace("−", "-").replace(/[+,]/g, ""));
+  const bars = [...html.matchAll(/<div role="listitem"[^>]*>([\s\S]*?)<\/div>/g)].map((bar) => /^(.+) ([+−]?[\d,]+)$/.exec(textOf(bar[1])));
+  assert.equal(bars.length, 9, `index.html shows ${bars.length} bars: the full configuration has eight steps and the change`);
+  const steps = bars.map((bar) => [bar?.[1], amount(bar?.[2] ?? "")] as const);
+  assert.equal(steps.slice(0, -1).reduce((sum, [, value]) => sum + value, 0), steps[8][1], "the steps that show do not add up to the change");
+
+  const labels = [...html.matchAll(/<p class="summary fixed">([\s\S]*?)<\/p>/g)].map((label) => textOf(label[1]));
+  assert.deepEqual(labels, [`Like-for-like price · Full configuration ${pageAmount(steps[0][1])}`], "the bridge has no label that names its grouping and its price step");
+  assert.ok(html.includes('<caption>Sample sales · <span class="full">Full configuration</span></caption>'), "the table does not name the grouping it shows");
+});
+
+test("every link inside a sentence keeps its words in a span for the focus ring", () => {
+  // The home page has no link inside a sentence.
+  const pages = ROOT_PAGES.map((page) => page.file).filter((file) => file !== "index.html");
+  for (const file of [...pages, "pay/index.html", "public/404.html"]) {
+    for (const [, block] of readPage(file).matchAll(/<(?:p|li|dd)\b[^>]*>([\s\S]*?)<\/(?:p|li|dd)>/g)) {
+      for (const [link] of block.matchAll(/<a (?!class="(?:cta|line)")[^>]*>(?!<span>)[^<]*<\/a>/g)) {
+        assert.fail(`${file} has ${link} inside a sentence: wrap its words in a <span>, which carries the focus ring while the link takes a full-size target`);
+      }
+    }
+  }
 });
 
 const AI_WORKSPACE_BUILDS = [true, false].flatMap((ai) =>
   [true, false].map((workspaces) => ({ ai, workspaces })),
 );
 
-test("the Pro card says it has no launch date and where AI commentary sends data", () => {
+test("the Pro plan says it has no launch date and where AI commentary sends data", () => {
   for (const flags of AI_WORKSPACE_BUILDS) {
     const build = JSON.stringify(flags);
-    const index = applyFeatureBlocks(readPage("index.html"), flags);
-    const card = planCardsOf(index).find((candidate) => candidate.inner.includes("<h3>Pro</h3>"));
-    assert.ok(card, `index.html in the ${build} build has no Pro plan card`);
-    const text = textOf(card.inner);
+    const pricing = pricingOf(applyFeatureBlocks(readPage("index.html"), flags));
+    const text = textOf(pricing);
+    const planned = text.indexOf("Pro is planned.");
     const price = text.indexOf("$19 per user per month, expected");
     const when = text.indexOf("No launch date yet.");
-    assert.ok(price !== -1, `the Pro card in the ${build} build lost its price`);
-    assert.ok(when > price, `the Pro card in the ${build} build does not say No launch date yet. after the price`);
+    assert.ok(planned !== -1, `the Pro plan in the ${build} build does not say it is planned`);
+    assert.ok(price > planned, `the Pro plan in the ${build} build lost its price`);
+    assert.ok(when > price, `the Pro plan in the ${build} build does not say No launch date yet. after the price`);
     assert.ok(
-      text.includes("Sends the bridge totals, never your file, to Anthropic's Claude. See the privacy page."),
-      `the Pro card in the ${build} build reads "${text}": add the AI commentary note under its item`,
+      text.includes("AI commentary would send the bridge totals, never your file, to Anthropic's Claude."),
+      `the Pro plan in the ${build} build reads "${text}": say what AI commentary sends`,
     );
-    const privacyLinks = [...card.inner.matchAll(/<a\b[^>]*\shref="\/privacy\.html#([^"]+)"/gi)];
-    assert.equal(privacyLinks.length, 1, `the Pro card in the ${build} build has ${privacyLinks.length} privacy page links: keep one`);
+    const privacyLinks = [...pricing.matchAll(/<a\b[^>]*\shref="\/privacy\.html#([^"]+)"/gi)];
+    assert.equal(privacyLinks.length, 1, `the Pro plan in the ${build} build has ${privacyLinks.length} privacy page links: keep one`);
     const privacy = applyFeatureBlocks(readPage("privacy.html"), flags);
     assert.ok(
       privacy.includes(`id="${privacyLinks[0][1]}"`),
-      `the Pro card in the ${build} build links to /privacy.html#${privacyLinks[0][1]}, which that build of privacy.html does not have`,
+      `the Pro plan in the ${build} build links to /privacy.html#${privacyLinks[0][1]}, which that build of privacy.html does not have`,
     );
   }
 });
@@ -1205,7 +1129,7 @@ test("the guide shows the column table right after it says these columns:", () =
   const colon = html.indexOf("these columns:</p>");
   assert.ok(colon !== -1, "guide.html no longer ends a paragraph with these columns:");
   const next = html.slice(colon + "these columns:</p>".length).trimStart();
-  assert.ok(next.startsWith('<div class="boxed">'), "guide.html puts something between these columns: and the column table");
+  assert.ok(/^<div class="boxed[ "]/.test(next), "guide.html puts something between these columns: and the column table");
   const table = html.indexOf("</table>", colon);
   const numbers = html.indexOf("<p>Numbers written like 12,50", colon);
   assert.ok(numbers > table, "guide.html puts the numbers paragraph before the column table: move it after the table");
@@ -1230,7 +1154,7 @@ const OPERATOR_FOOTER =
 const TERMS_OPERATOR_TEXT =
   'PVM Bridge is run by Marcus Gibson, an individual in the United States. In these terms, "we" and "us" mean Marcus Gibson.';
 const PRIVACY_OPERATOR_TEXT =
-  'PVM Bridge is run by Marcus Gibson, an individual in the United States, who is responsible for the data this page describes. Write to <a href="mailto:support@pvmbridge.com">support@pvmbridge.com</a> with any question about it.';
+  'PVM Bridge is run by Marcus Gibson, an individual in the United States, who is responsible for the data this page describes. Write to <a href="mailto:support@pvmbridge.com"><span>support@pvmbridge.com</span></a> with any question about it.';
 
 test("every page footer names Marcus Gibson as the person who runs PVM Bridge", () => {
   for (const page of ROOT_PAGES) {
@@ -1253,7 +1177,7 @@ test("the terms say who runs PVM Bridge, after the date and before Using the too
   const html = readPage("terms.html");
   const date = /<p class="date">[\s\S]*?<\/p>/.exec(html);
   assert.ok(date, 'terms.html has no <p class="date">: restore the last changed line');
-  const section = /<h2>Who runs PVM Bridge<\/h2>\s*<p>([\s\S]*?)<\/p>/.exec(html);
+  const section = /<h2>Who runs PVM Bridge<\/h2>\s*<div class="text">\s*<p>([\s\S]*?)<\/p>/.exec(html);
   assert.ok(
     section,
     `terms.html has no <h2>Who runs PVM Bridge</h2> and the paragraph under it: restore them after the date line`,
@@ -1280,7 +1204,7 @@ test("the terms say who runs PVM Bridge, after the date and before Using the too
 test("the privacy page says who is responsible for the data in every build", () => {
   for (const [build, features] of BUILDS) {
     const html = applyFeatureBlocks(readPage("privacy.html"), features);
-    const section = /<h2>Who is responsible<\/h2>\s*<p>([\s\S]*?)<\/p>/.exec(html);
+    const section = /<h2>Who is responsible<\/h2>\s*<div class="text">\s*<p>([\s\S]*?)<\/p>/.exec(html);
     assert.ok(
       section,
       `privacy.html in the ${build} build has no <h2>Who is responsible</h2> and the paragraph under it: restore them after Checking this yourself`,
@@ -1302,92 +1226,164 @@ test("the privacy page says who is responsible for the data in every build", () 
   }
 });
 
-test("the home page sample figures match the engine sample bridge", async () => {
-  const query = await openDatabase();
-  const { sample, rows } = resolveSample(null);
-  await sample.create(query, rows, "sales");
-  const config = {
-    table: "sales",
-    periodColumn: sample.setup.periodColumn,
-    prior: 2025,
-    current: 2026,
-    unitsColumn: sample.setup.unitsColumn,
-    salesColumn: sample.setup.salesColumn,
-    levels: sample.setup.levels,
-  };
-  const result = await runBridge(query, config);
-  const shown = roundEffects(result.priorSales, result.currentSales, result.effects);
-  const byKey = new Map(result.effects.map((effect, index) => [effect.key, shown.values[index]]));
-  const html = readPage("index.html");
-  const hero = /<b>Change<\/b><strong>([^<]+)<\/strong>/.exec(html);
-  assert.ok(hero, "index.html has no Change KPI: keep the hero Change tile");
-  assert.equal(
-    hero[1],
-    signedWhole(shown.current - shown.prior),
-    `index.html hero Change reads ${hero[1]} but the engine sample bridge shows ${signedWhole(shown.current - shown.prior)}: use the engine figure`,
-  );
-  assert.equal(
-    byKey.get("no_units"),
-    0,
-    "the engine sample bridge now has sales with no units: add that step to the home page ledger and charts",
-  );
-  const order = effectColumns(config)
-    .map((column) => column.key)
-    .filter((key) => key !== "no_units");
-  const expected = order.map((key) => signedWhole(byKey.get(key) ?? NaN));
-  const cells = [...html.matchAll(/<td class="amt">([\s\S]*?)<\/td>/g)].map((match) => match[1]);
-  assert.equal(cells.length, 4, `index.html has ${cells.length} amount cells: keep the four rows`);
-  const actual = cells.flatMap((cell) =>
-    [...cell.matchAll(/<b>([^<]+)<\/b>/g)].map((match) => match[1]),
-  );
-  assert.equal(
-    actual.length,
-    expected.length,
-    `index.html has ${actual.length} step amounts: keep the eight sample amounts`,
-  );
-  assert.deepEqual(
-    actual,
-    expected,
-    "index.html step amounts differ from the engine sample bridge, listed in the engine's step order: use the engine figures in that order",
-  );
+/** The page writes a minus sign where the tool writes a hyphen, and no plus on zero. */
+const pageAmount = (value: number) => signedWhole(value).replace("-", "−");
+const pageShort = (value: number) =>
+  value === 0
+    ? "0"
+    : `${value > 0 ? "+" : "−"}${Math.abs(value) >= 1e6 ? `${(Math.abs(value) / 1e6).toFixed(2)}M` : `${(Math.abs(value) / 1e3).toFixed(1)}K`}`;
+const amountOf = (text: string) => Number(text.replace("−", "-").replace(/[+,]/g, ""));
 
-  const familyOf = (name: string) => {
-    const word = name.trim().toLowerCase();
-    if (word.startsWith("mix")) return "Mix";
-    if (word.startsWith("price")) return "Price";
-    if (word.startsWith("volume")) return "Volume";
-    if (word.startsWith("new")) return "New";
-    if (word.startsWith("discont")) return "Discont";
-    return name;
+type Step = { key: string; value: number };
+type Grouping = { prior: number; current: number; change: number; steps: Step[] };
+const HOME_STEP: Record<string, string> = {
+  price: "Price", volume: "Volume", mix_1: "Model mix", mix_2: "Finish mix", mix_3: "Color mix", mix_4: "Material mix",
+  new_config: "New", discontinued: "Discontinued",
+};
+const ARTICLE_STEP: Record<string, string> = {
+  price: "Price (like-for-like)", volume: "Volume", mix_1: "Mix: Model", mix_2: "Mix: Finish", mix_3: "Mix: Color", mix_4: "Mix: Material",
+  new_config: "New configurations", discontinued: "Discontinued configurations",
+};
+
+/** The sample's bridge under both groupings, as the tool rounds it. `more` runs while the full bridge's cells are stored. */
+async function sampleGroupings(rows: string | null, more?: (query: Awaited<ReturnType<typeof openDatabase>>, config: Parameters<typeof runBridge>[1]) => Promise<void>): Promise<{ full: Grouping; model: Grouping }> {
+  const query = await openDatabase();
+  const { sample, rows: count } = resolveSample(rows);
+  await sample.create(query, count, "sales");
+  const bridge = async (depth: number): Promise<Grouping> => {
+    const config = {
+      table: "sales",
+      periodColumn: sample.setup.periodColumn,
+      prior: 2025,
+      current: 2026,
+      unitsColumn: sample.setup.unitsColumn,
+      salesColumn: sample.setup.salesColumn,
+      levels: sample.setup.levels.slice(0, depth),
+    };
+    const result = await runBridge(query, config);
+    const shown = roundEffects(result.priorSales, result.currentSales, result.effects);
+    const byKey = new Map(result.effects.map((effect, index) => [effect.key, shown.values[index]]));
+    assert.equal(byKey.get("no_units"), 0, "the sample now has sales with no units: add that step to the home page and the grouping article");
+    const steps = effectColumns(config)
+      .filter(({ key }) => key !== "no_units")
+      .map(({ key }) => ({ key, value: byKey.get(key) ?? NaN }));
+    if (depth > 1) await more?.(query, config);
+    return { prior: shown.prior, current: shown.current, change: shown.current - shown.prior, steps };
   };
-  const families = (names: string[]) =>
-    names
-      .flatMap((name) => name.split(" and "))
-      .map(familyOf)
-      .filter((family, index, all) => family !== all[index - 1]);
-  const engineFamilies = families(order);
-  const svgOf = (kind: string) => {
-    const svg = new RegExp(`<svg class="wf ${kind}"[^>]*aria-label="([^"]*)"[^>]*>([\\s\\S]*?)</svg>`).exec(html);
-    assert.ok(svg, `index.html has no <svg class="wf ${kind}">: keep the hero bridge chart`);
-    return { aria: svg[1], body: svg[2] };
+  return { full: await bridge(sample.setup.levels.length), model: await bridge(1) };
+}
+
+/** The top of the home chart's scale. Both groupings share it, so their bars compare. */
+const CHART_TOP = 15_000_000;
+
+type Bar = { label: string; short: string; exact: string; lo: number; hi: number; span: number; to: number };
+function barsOf(html: string, kind: "full" | "model"): { bars: Bar[]; ticks: Array<[number, string]> } {
+  const start = html.indexOf(`<div class="water ${kind}"`);
+  assert.ok(start >= 0, `index.html has no ${kind} chart`);
+  const body = html.slice(start, html.indexOf("\n            </div>", start));
+  const number = (style: string, name: string) => Number(new RegExp(`--${name}: ([\\d.]+)%`).exec(style)?.[1] ?? NaN);
+  return {
+    bars: [
+      ...body.matchAll(/<div role="listitem" class="col[^"]*" style="([^"]*)"><span class="cat">([^<]+)<\/span><span class="track"><i><\/i><\/span> <span class="val"><span hidden aria-hidden="true">([^<]+)<\/span><span class="sr">([^<]+)<\/span><\/span><\/div>/g),
+    ].map(([, style, label, short, exact]) => ({
+      label, short, exact, lo: number(style, "lo"), hi: number(style, "hi"), span: number(style, "span"), to: number(style, "to"),
+    })),
+    ticks: [...body.matchAll(/class="tick" hidden aria-hidden="true" style="bottom: ([\d.]+)%"><span>([^<]+)</g)].map((match) => [Number(match[1]), match[2]]),
   };
-  const wide = svgOf("wf-wide");
-  const narrow = svgOf("wf-narrow");
-  const lists = {
-    "wide chart step labels": [...wide.body.matchAll(/<text class="cat"[^>]*y="303\.0"[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]),
-    "narrow chart step labels": [...narrow.body.matchAll(/<text class="cat"[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]),
-    "ledger row headers": [...html.matchAll(/<th scope="row">([^<]+)<svg class="mini"/g)].map((m) => m[1]),
-    "wide chart aria-label": wide.aria.split(": ")[1].split(", "),
-    "narrow chart aria-label": narrow.aria.split(": ")[1].split(", "),
+}
+
+/** Keeps what one side of the switch shows. */
+const sideOf = (html: string, kind: "full" | "model") => html.replace(new RegExp(`<(span|tr) class="${kind === "full" ? "model" : "full"}"[^>]*>[\\s\\S]*?</\\1>`, "g"), "");
+
+function articleTable(html: string, heading: string): { full: Array<[string, string]>; model: Array<[string, string]> } {
+  const table = new RegExp(`<th>${heading}</th>[\\s\\S]*?<tbody>([\\s\\S]*?)</tbody>`).exec(html);
+  assert.ok(table, `grouping-level.html has no ${heading} table`);
+  const rows = [...table[1].matchAll(/<tr[^>]*><td>([^<]+)<\/td><td class="num">([^<]+)<\/td><td class="num">([^<]+)<\/td><\/tr>/g)];
+  return {
+    full: rows.map((row) => [row[1], row[2]]),
+    model: rows.filter((row) => row[3] !== "no line").map((row) => [row[1], row[3]]),
   };
-  for (const [where, names] of Object.entries(lists)) {
-    const steps = names.filter((name) => !/^(sales |20\d\d)/.test(name));
+}
+
+const articleRows = (grouping: Grouping): Array<[string, string]> => [
+  ["Prior sales", whole(grouping.prior)],
+  // The article writes +0 in its zero row.
+  ...grouping.steps.map(({ key, value }): [string, string] => [ARTICLE_STEP[key], value === 0 ? "+0" : pageAmount(value)]),
+  ["Current sales", whole(grouping.current)],
+];
+
+test("the home page chart, table and grouping article show the engine's sample bridges", async () => {
+  const html = readPage("index.html");
+  const article = readPage("grouping-level.html");
+  const groupings = await sampleGroupings(null, async (query, config) => {
+    const { buckets } = await priceDistribution(query, config);
+    const shares = [...html.matchAll(/<i aria-hidden="true" style="--share: ([\d.]+%)"><\/i>([\d.]+%)<\/dd>/g)];
+    assert.deepEqual(shares.map((share) => share[2]), buckets.map((bucket) => percent(bucket.share)), "index.html price change shares differ from the engine's");
+    assert.deepEqual(shares.map((share) => share[1]), shares.map((share) => share[2]), "a price change bar is not as long as the share beside it");
+    const up = buckets.slice(5).reduce((sum, bucket) => sum + bucket.share, 0);
+    assert.ok(html.includes(`Prices rose by more than 0.5% on ${percent(up)} of matched sales.`), `index.html does not say prices rose on ${percent(up)} of matched sales`);
+
+    const gaps = await priceGaps(query, config);
+    const share = gaps.belowPeerSales / gaps.comparedSales;
+    for (const text of [
+      `<strong>${percent(share)}</strong> of sales compared`,
+      `In 2026, <b>${whole(gaps.belowPeerSales)}</b> of <b>${whole(gaps.comparedSales)}</b> in sales`,
+      `would add <b>${whole(gaps.totalOpportunity)}</b>`,
+    ]) assert.ok(html.includes(text), `index.html price gaps do not say "${text}"`);
+    const gauge = Number(/<div class="gauge" aria-hidden="true"><i style="width: ([\d.]+)%">/.exec(html)?.[1]);
+    assert.ok(Math.abs(gauge - share * 100) < 0.001, `index.html price gap bar is ${gauge}% wide but the share is ${share * 100}%`);
+  });
+
+  const picked = [...html.matchAll(/<\/span><strong>([^<]+)<\/strong><\/label>/g)].map((match) => match[1]);
+  for (const [index, kind] of (["full", "model"] as const).entries()) {
+    const { prior, current, change, steps } = groupings[kind];
+    assert.equal(steps.reduce((sum, step) => sum + step.value, 0), change, `the ${kind} steps do not add to the change`);
+    assert.equal(change, 12_541_278, "the sample's change in sales moved: every figure on the home page needs a new look");
+    assert.equal(picked[index], pageAmount(steps[0].value), `the switch shows ${picked[index]} as the ${kind} price step`);
+
+    const { bars, ticks } = barsOf(html, kind);
+    const all = [...steps.map(({ key, value }) => ({ label: HOME_STEP[key], value })), { label: "Change", value: change }];
     assert.deepEqual(
-      families(steps),
-      engineFamilies,
-      `index.html ${where} list the steps as ${families(steps).join(", ")}, but the tool lists them as ${engineFamilies.join(", ")}: put the home page steps in the tool's order`,
+      bars.map(({ label, short, exact }) => ({ label, short, exact })),
+      all.map(({ label, value }) => ({ label, short: pageShort(value), exact: value === 0 ? "0" : pageAmount(value) })),
+      `index.html ${kind} chart does not show the engine's steps in the tool's order`,
     );
+    for (const [at, label] of ticks) assert.ok(Math.abs(at - ((label === "0" ? 0 : parseInt(label, 10) * 1e6) / CHART_TOP) * 100) < 0.001, `the ${kind} chart's ${label} line sits at ${at}%`);
+
+    const side = sideOf(html, kind);
+    const ledger = [...side.matchAll(/<tr[^>]*><th scope="row">([^<]+)<\/th><td>[^<]+<\/td><td>(?:<span[^>]*>)?([^<]+)(?:<\/span>)?<\/td><\/tr>/g)].map((row) => [row[1], row[2]]);
+    assert.deepEqual(
+      ledger,
+      [["2025", whole(prior)], ...all.slice(0, -1).map(({ label, value }) => [label, value === 0 ? "0" : pageAmount(value)]), ["2026", whole(current)]],
+      `index.html ${kind} table does not show the engine's steps`,
+    );
+    const rows = ledger.map((row) => amountOf(row[1]));
+    assert.equal(rows.slice(0, -1).reduce((sum, value) => sum + value, 0), rows.at(-1), `the ${kind} table does not add from starting sales to ending sales`);
+
+    // Each bar is drawn from the amount the table prints for that step, and starts where the last one ended.
+    let from = 0;
+    for (const bar of bars.slice(0, -1)) {
+      const value = amountOf(ledger.find((row) => row[0] === bar.label)?.[1] ?? "");
+      const to = from + value;
+      const drawn = { lo: Math.min(from, to), hi: Math.max(from, to), span: Math.abs(value), to };
+      for (const [edge, at] of Object.entries(drawn) as Array<[keyof typeof drawn, number]>) {
+        assert.ok(Math.abs(bar[edge] - (at / CHART_TOP) * 100) < 0.001, `the ${kind} chart's ${bar.label} bar has --${edge} ${bar[edge]}% where its amount gives ${(at / CHART_TOP) * 100}%`);
+      }
+      from = to;
+    }
+    const total = bars[bars.length - 1];
+    assert.ok(total.lo === 0 && Math.abs(total.hi - (change / CHART_TOP) * 100) < 0.001 && total.span === total.hi, `the ${kind} chart's Change bar does not run from 0 to the change`);
+
+    assert.deepEqual(articleTable(article, "One million sales lines")[kind], articleRows(groupings[kind]), `grouping-level.html shows other ${kind} figures for the same sample`);
   }
+  const { prior, change } = groupings.full;
+  assert.ok(html.includes(`<strong>${pageAmount(change)} <small>(${signedPercent(change / prior)})</small></strong>`), "index.html does not show the change and its share of 2025 above the chart");
+});
+
+test("the grouping article's three million line table shows the engine's figures", async () => {
+  const groupings = await sampleGroupings("3000000");
+  const table = articleTable(readPage("grouping-level.html"), "Three million sales lines");
+  for (const kind of ["full", "model"] as const) assert.deepEqual(table[kind], articleRows(groupings[kind]), `the ${kind} column differs from the engine`);
 });
 
 test("the method page fallback example states the engine's figures", async () => {
@@ -1423,7 +1419,7 @@ test("the method page fallback example states the engine's figures", async () =>
   assert.equal(modelMix, 20, "the fallback example's rows no longer give model mix 20");
 
   const html = readPage("method.html");
-  const section = /<h2>Worked example, fallback<\/h2>([\s\S]*?)<h2>/.exec(html);
+  const section = /<h2>Worked example, fallback<\/h2>([\s\S]*?)<h2/.exec(html);
   assert.ok(section, "method.html has no Worked example, fallback heading: restore it");
   const text = textOf(section[1]);
   assert.ok(
@@ -1450,11 +1446,11 @@ test("the method page fallback example states the engine's figures", async () =>
 
 test("the PVM analysis page links the grouping level from the grouping item", () => {
   const html = readPage("price-volume-mix-analysis.html");
-  const item = /Products built from options need more than one level; (see [\s\S]*?)<\/li>/.exec(html);
+  const item = /Products built from options need more than one level\. ([\s\S]*?)<\/li>/.exec(html);
   assert.ok(item, "price-volume-mix-analysis.html has no grouping item: restore the sentence about products built from options");
   assert.equal(
     collapseSpaces(item[1]),
-    'see <a href="/grouping-level.html">why the grouping level changes the price effect</a> and <a href="/method.html">how PVM Bridge handles this</a>.',
+    '<a class="line" href="/grouping-level.html">Why the grouping level changes the price effect</a> <a class="line" href="/method.html">How PVM Bridge handles this</a>',
     "the grouping item does not link the grouping level before the method page: restore both links in that order",
   );
 });
