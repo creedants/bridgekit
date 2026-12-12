@@ -21,7 +21,7 @@ const PUBLIC_PAGES = [
 
 /** The home page colors the tool also has. styles.css uses the tool's role names for them, never these. */
 const BRAND = ["--ink", "--paper", "--blue", "--lime", "--paper-text", "--paper-rule", "--paper-wash"];
-/** Every brand color, tint and shade of the two looks before this one. The chart's own colors and the error red stayed. */
+/** Every brand color, tint and shade of the two looks before this one. The chart's own colors, the error red and the first look's blue are in use, so they are not here. */
 const OLD_PALETTE = [
   "#f4bf3a", "#42203d", "#6a4b64", "#e7d3e2", "#faf6f9", "#9c8196", "#7a5f73", "#33182f", "#f6edf4", "#f0e6ee", "#fff6e0",
   "#1f0d1c", "#2a1227", "#4a2444", "#a99a8c", "#dccfbf", "#ddd1c0", "#f7f2ea", "#fbf8f3", "#f6eef4", "#fbf7fa", "#e6c366",
@@ -77,18 +77,25 @@ test("the report's colours equal the tool's", () => {
   }
 });
 
-test("the 404 page's own copy of the colors and sizes equals the home page's", () => {
-  const copied = vars(withoutComments(NOT_FOUND), ":root");
+test("the 404 page's own copy of the colors and sizes equals the home page's, on a desktop and on a phone", () => {
+  // In both files the first :root holds every width and the last one is the phone block's. The home page has another
+  // between them for a size the 404 page does not use.
+  const roots = (css: string) => [...css.matchAll(/:root\s*\{[^}]*\}/g)].map((match) => vars(match[0], ":root"));
+  const copied = roots(withoutComments(NOT_FOUND));
+  const ours = roots(HOME);
+  assert.equal(copied.length, 2, "public/404.html no longer has one :root and one phone :root");
   for (const name of ["--ink", "--paper", "--blue", "--lime", "--title", "--body", "--edge"]) {
-    assert.ok(copied.has(name), `public/404.html :root has no ${name}: it is served without a build, so it needs its own copy`);
+    assert.ok(copied[0].has(name), `public/404.html :root has no ${name}: it is served without a build, so it needs its own copy`);
   }
-  // The phone block redeclares some sizes, and vars() keeps the last one in each file.
-  for (const [name, value] of copied) {
-    assert.equal(value, HOME_ROOT.get(name), `public/404.html ${name} is ${value} but src/site/home.css has ${HOME_ROOT.get(name)}: change both`);
+  for (const [at, where] of [[0, ":root"], [-1, "phone :root"]] as const) {
+    const home = ours.at(at);
+    for (const [name, value] of copied.at(at) ?? []) {
+      assert.equal(value, home?.get(name), `public/404.html ${where} ${name} is ${value} but src/site/home.css has ${home?.get(name)}: change both`);
+    }
   }
 });
 
-test("public pages take every color from a name in :root", () => {
+test("public pages take every color but the mark's white bars from a name in :root", () => {
   const colour = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab|lab|lch|color)a?\(/i;
   assert.equal(colour.exec(HOME.replace(/:root\s*\{[^}]*\}/, ""))?.[0], undefined, "src/site/home.css uses a color outside :root: name it there");
   assert.equal(colour.exec(SITE)?.[0], undefined, "src/site/site.css uses a color of its own: use a name from home.css");
