@@ -1,28 +1,30 @@
-/* The tool's palette. The five brand values repeat home.css :root; test/app-theme.test.ts keeps them equal. */
+/* The tool's palette. The brand values repeat home.css :root; test/app-theme.test.ts keeps them equal. */
 @font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 :root {
   color-scheme: light;
-  --sun: #f4bf3a;
-  --plum: #42203d;
-  --plum-2: #6a4b64;
-  --blush: #e7d3e2;
-  --paper: #ffffff;
+  --ink: #10273a;
+  --paper: #faf9f2;
+  --blue: #1f4b99;
+  --lime: #e2f58a;
+  --paper-text: #425968;
+  --paper-rule: #c5cfcf;
+  --paper-wash: #e6eef0;
   --bg: var(--paper);
-  --panel: #faf6f9;
-  --line: var(--blush);
-  --line-strong: #9c8196;
-  --text: var(--plum);
-  --text-2: var(--plum-2);
-  --text-3: #7a5f73;
-  --accent: var(--plum);
-  --accent-hover: #33182f;
-  --accent-soft: #f6edf4;
+  --panel: #f1f4f0;
+  --line: var(--paper-rule);
+  --line-strong: #6b8292;
+  --text: var(--ink);
+  --text-2: var(--paper-text);
+  --text-3: #566b79;
+  --accent: var(--blue);
+  --accent-hover: #173a78;
+  --accent-soft: var(--paper-wash);
   --up: #2a78d6;
   --down: #e34948;
   --total: #6b7480;
-  --grid: #f0e6ee;
-  --warn-bg: #fff6e0;
-  --warn-line: var(--sun);
+  --grid: #dde5e4;
+  --warn-bg: #f6fbd9;
+  --warn-line: var(--lime);
   --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 0;
@@ -44,3 +46,8 @@
 
 /* The results heading takes focus after Calculate. styles.css removes its outline on :focus; this rule is more specific, so the keyboard ring shows. */
 h1.results-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+::selection { background: var(--lime); color: var(--ink); }
+
+/* App.tsx paints the mark's tile with a color name this palette no longer has. */
+.mark rect:first-child { fill: var(--blue); }

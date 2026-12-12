@@ -8,7 +8,7 @@ const markup = (value: unknown) =>
   String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 /** The report is a standalone file, so it carries the tool's colours, keyed by tokens.css role name. */
-export const INK = { text: "#42203d", "text-2": "#6a4b64", "text-3": "#7a5f73", grid: "#f0e6ee", "line-strong": "#9c8196" } as const;
+export const INK = { text: "#10273a", "text-2": "#425968", "text-3": "#566b79", grid: "#dde5e4", "line-strong": "#6b8292" } as const;
 
 /** Shared measure-specific labels for Movers and the report. */
 const SALES = {
