@@ -257,6 +257,34 @@ test("the gallery images declare their size, live in a picture and have AVIF sou
   }
 });
 
+test("below 720px the Guide shows a phone crop of each picture, with its own size", () => {
+  const phone: string[] = [];
+  for (const [picture] of readPage("guide.html").matchAll(/<picture>.*?<\/picture>/gs)) {
+    const sources = [...picture.matchAll(/<source\b[^>]*>/g)].map(([tag]) => attributesOf(tag));
+    // A browser takes the first source that fits, so the phone crops come before the wide AVIF.
+    assert.deepEqual(
+      sources.map((source) => [source.get("media"), source.get("type")]),
+      [
+        ["(max-width: 719px)", "image/avif"],
+        ["(max-width: 719px)", "image/png"],
+        [undefined, "image/avif"],
+      ],
+    );
+    const [avif, png] = sources;
+    const crop = png.get("srcset") ?? "";
+    const size = pngSizeOf("guide.html", crop);
+    assert.equal(avif.get("srcset"), crop.replace(/\.png$/, ".avif"));
+    assert.ok(existsSync(new URL(`../public${avif.get("srcset")}`, import.meta.url)), `${avif.get("srcset")} is missing`);
+    for (const source of [avif, png]) {
+      assert.deepEqual([source.get("width"), source.get("height")], [String(size.width), String(size.height)], crop);
+    }
+    // The tool's smallest words are 14px and a picture is taken at scale 2. The Guide gives it 326px on a 360px screen.
+    assert.ok((14 * 326) / (size.width / 2) >= 11, `${crop} is ${size.width} pixels wide: its words come out under 11px on a 360px screen`);
+    phone.push(crop);
+  }
+  assert.deepEqual(phone, ["/img/g-bridge-phone.png", "/img/g-price-phone.png", "/img/g-setup-phone.png"]);
+});
+
 test("every root page footer links to the PVM analysis and grouping level pages", () => {
   for (const page of ROOT_PAGES) {
     const html = readPage(page.file);

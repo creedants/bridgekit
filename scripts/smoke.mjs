@@ -2920,6 +2920,7 @@ const HOME = { path: "/", ready: "!!document.querySelector('.stage .water.full .
  * @property {Page} page  Loaded once for a run of consecutive pictures of the same page.
  * @property {readonly [number, number]} size  Viewport.
  * @property {string} [crop]  Selector of the parts to show. The picture is the box around them with a small margin, at device scale 2. Without it the picture is the viewport at scale 1.
+ * @property {boolean} [bleed]  Leaves out the crop's margin, so a crop of a table's first columns shows no edge of the next one.
  * @property {(browser: Awaited<ReturnType<typeof open>>) => Promise<void>} show  Brings the loaded page to what this picture shows. Fails on a wrong state.
  * @property {number | null} avifBytes  null: PNG only. Otherwise also writes <name>.avif, which must stay under this size.
  */
@@ -3000,9 +3001,11 @@ async function markAlone(browser) {
 
 /** Narrow enough that a crop stays readable in the Guide's column, and tall enough to hold it without scrolling. */
 const GUIDE = /** @type {const} */ ([860, 2000]);
+/** The Guide shows these below 720px, where a wide crop's 14px words would come out under 6px. */
+const PHONE = /** @type {const} */ ({ size: [360, 2400], bleed: true });
 /**
  * The pictures of the tool this mode makes, then the social card and the logo made from the home page, in the order they
- * are taken: the logo is what is left of the card's page. A picture of a later tab starts at the tabs, so it shows which one to open.
+ * are taken: the logo is what is left of the card's page. A wide picture of a later tab starts at the tabs, so it shows which one to open.
  * Each AVIF budget is its first size plus about 5%. og-bridge's limit lives in test/sitemap.test.ts.
  * @type {readonly Picture[]}
  */
@@ -3010,6 +3013,9 @@ const PICTURES = [
   { name: "g-bridge", page: APP, size: GUIDE, crop: ".bridge .figures", avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
   { name: "g-price", page: APP, size: GUIDE, crop: ".tabs, [role='tabpanel'] .kpis, .distribution, .distribution + .hint", avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
   { name: "g-setup", page: APP, size: GUIDE, crop: ".tabs, .narrow-wide, .narrow-wide + .hint", avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
+  { name: "g-bridge-phone", page: APP, ...PHONE, crop: ".steps thead, .steps .chosen, .steps .why-row", avifBytes: 17_700, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
+  { name: "g-price-phone", page: APP, ...PHONE, size: [428, 2400], crop: ".distribution tr > :nth-child(-n+3)", avifBytes: 12_200, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
+  { name: "g-setup-phone", page: APP, ...PHONE, crop: ".narrow-wide tr > :nth-child(-n+3)", avifBytes: 12_200, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
   { name: "og-bridge", page: HOME, size: [1200, 630], avifBytes: null, show: homeAsCard },
   { name: "logo-512", page: HOME, size: [512, 512], avifBytes: null, show: markAlone },
 ];
@@ -3018,13 +3024,15 @@ const PICTURES = [
 const sizeFor = (browser, { size: [width, height], crop }) =>
   browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: crop ? 2 : 1, mobile: false });
 
-/** The box around everything `crop` matches, with a margin. Fails when it does not fit the viewport. */
-async function cropBox(browser, { name, crop }) {
+/** The box around everything `crop` matches, with a margin unless it bleeds. Fails when it does not fit the viewport. */
+async function cropBox(browser, { name, crop, bleed = false }) {
+  const [above, around] = bleed ? [0, 0] : [8, 16];
   const box = await browser.evalJs(`(() => {
     const parts = [...document.querySelectorAll(${JSON.stringify(crop)})].map((part) => part.getBoundingClientRect());
     const edge = (side, pick) => Math.round(pick(...parts.map((part) => part[side])));
-    const x = edge("left", Math.min) - 16, y = edge("top", Math.min) - 8;
-    return { x, y, width: edge("right", Math.max) + 16 - x, height: edge("bottom", Math.max) + 16 - y, fits: x >= 0 && y >= 0 && edge("right", Math.max) + 16 <= innerWidth && edge("bottom", Math.max) + 16 <= innerHeight };
+    const x = edge("left", Math.min) - ${around}, y = edge("top", Math.min) - ${above};
+    const right = edge("right", Math.max) + ${around}, bottom = edge("bottom", Math.max) + ${around};
+    return { x, y, width: right - x, height: bottom - y, fits: x >= 0 && y >= 0 && right <= innerWidth && bottom <= innerHeight };
   })()`);
   if (!box.fits) fail(`gallery: ${name} does not fit its viewport: ${JSON.stringify(box)}. No image was changed.`);
   return { x: box.x, y: box.y, width: box.width, height: box.height, scale: 1 };
@@ -3072,7 +3080,7 @@ function publish(staged, qualities) {
   for (const { name, avifBytes } of PICTURES) {
     const avif = avifBytes ? `   avif ${put(`${name}.avif`)}   (quality ${qualities.get(name)}, budget ${avifBytes.toLocaleString("en-US")})` : "";
     const { width, height } = pngSize(readFileSync(join(staged, `${name}.png`), "base64"), name);
-    console.log(`gallery: ${name.padEnd(9)}  ${`${width}x${height}`.padEnd(9)}  png ${put(`${name}.png`)}${avif}`);
+    console.log(`gallery: ${name.padEnd(14)}  ${`${width}x${height}`.padEnd(9)}  png ${put(`${name}.png`)}${avif}`);
   }
 }
 

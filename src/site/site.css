@@ -67,6 +67,8 @@ tr:target { background: var(--lime); }
 }
 
 @media (max-width: 719px) {
+  /* These pictures are phone crops here, so a wider column leaves them at the size the tool draws them. */
+  .shot { max-width: 428px; }
   article .stage .wrap { grid-template-columns: 1fr; padding-block: 24px; }
   article .stage .wrap > * { grid-area: auto; }
   article h1 { font-size: 34px; }
