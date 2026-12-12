@@ -125,13 +125,6 @@
         "brotliBytes": 163711
       },
       {
-        "path": "img/g-movers.png",
-        "kind": "other",
-        "bytes": 159013,
-        "gzipBytes": 152351,
-        "brotliBytes": 154325
-      },
-      {
         "path": "img/g-setup.png",
         "kind": "other",
         "bytes": 118743,

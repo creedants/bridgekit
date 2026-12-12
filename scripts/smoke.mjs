@@ -2866,7 +2866,8 @@ const HOME = { path: "/", ready: "!!document.querySelector('.stage .water.full .
  * @typedef {object} Picture
  * @property {string} name  File stem in public/img.
  * @property {Page} page  Loaded once for a run of consecutive pictures of the same page.
- * @property {readonly [number, number]} size  Viewport, device scale 1.
+ * @property {readonly [number, number]} size  Viewport.
+ * @property {string} [crop]  Selector of the parts to show. The picture is the smallest box around them, at device scale 2. Without it the picture is the viewport at scale 1.
  * @property {(browser: Awaited<ReturnType<typeof open>>) => Promise<void>} show  Brings the loaded page to what this picture shows. Fails on a wrong state.
  * @property {number | null} avifBytes  null: PNG only. Otherwise also writes <name>.avif, which must stay under this size.
  */
@@ -2876,14 +2877,6 @@ const tab = (label, ready) => async (browser) => {
   await browser.evalJs(`T.tab(${JSON.stringify(label)})`);
   await browser.waitFor(ready, 240);
 };
-
-/** The movers tab with its first row opened, so the table shows the finish level. @type {Picture["show"]} */
-async function openFirstMover(browser) {
-  await browser.evalJs(`T.tab("Movers")`);
-  await browser.waitFor("document.querySelectorAll('.dense tbody tr.clickable').length > 0", 240);
-  await browser.evalJs("document.querySelector('.dense tbody tr.clickable').click()");
-  await browser.waitFor("document.querySelector('.dense thead th')?.textContent.trim() === 'finish'", 240);
-}
 
 /** The words of the home page the social card keeps. Beyond the chart's own labels, these are the only words it shows. */
 const CARD_WORDS = ["PVM Bridge", "See why sales moved.", "Sample sales · 2025 to 2026", "+12,541,278", "(+21.7%)"];
@@ -2952,31 +2945,47 @@ async function markAlone(browser) {
   })()`);
 }
 
-const GUIDE = /** @type {const} */ ([1280, 860]);
+/** Narrow enough that a crop stays readable in the Guide's column, and tall enough to hold it without scrolling. */
+const GUIDE = /** @type {const} */ ([860, 2000]);
 /**
  * The pictures of the tool this mode makes, then the social card and the logo made from the home page, in the order they
- * are taken: opening a mover changes the app's state, and the logo is what is left of the card's page.
+ * are taken: the logo is what is left of the card's page. A picture of a later tab starts at the tabs, so it shows which one to open.
  * Each AVIF budget is its first size plus about 5%. og-bridge's limit lives in test/sitemap.test.ts.
  * @type {readonly Picture[]}
  */
 const PICTURES = [
-  { name: "g-bridge", page: APP, size: GUIDE, avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
-  { name: "g-movers", page: APP, size: GUIDE, avifBytes: 40_000, show: openFirstMover },
-  { name: "g-price", page: APP, size: GUIDE, avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
-  { name: "g-setup", page: APP, size: GUIDE, avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
+  { name: "g-bridge", page: APP, size: GUIDE, crop: ".bridge .figures", avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
+  { name: "g-price", page: APP, size: GUIDE, crop: ".tabs, [role='tabpanel'] .kpis, .distribution, .distribution + .hint", avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
+  { name: "g-setup", page: APP, size: GUIDE, crop: ".tabs, .narrow-wide, .narrow-wide + .hint", avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
   { name: "og-bridge", page: HOME, size: [1200, 630], avifBytes: null, show: homeAsCard },
   { name: "logo-512", page: HOME, size: [512, 512], avifBytes: null, show: markAlone },
 ];
 
+/** Sets the viewport of a picture and the device scale it is taken at. */
+const sizeFor = (browser, { size: [width, height], crop }) =>
+  browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: crop ? 2 : 1, mobile: false });
+
+/** The box around everything `crop` matches, with a margin. Fails when it does not fit the viewport. */
+async function cropBox(browser, { name, crop }) {
+  const box = await browser.evalJs(`(() => {
+    const parts = [...document.querySelectorAll(${JSON.stringify(crop)})].map((part) => part.getBoundingClientRect());
+    const edge = (side, pick) => Math.round(pick(...parts.map((part) => part[side])));
+    const x = edge("left", Math.min) - 16, y = edge("top", Math.min) - 8;
+    return { x, y, width: edge("right", Math.max) + 16 - x, height: edge("bottom", Math.max) + 16 - y, fits: x >= 0 && y >= 0 && edge("right", Math.max) + 16 <= innerWidth && edge("bottom", Math.max) + 16 <= innerHeight };
+  })()`);
+  if (!box.fits) fail(`gallery: ${name} does not fit its viewport: ${JSON.stringify(box)}. No image was changed.`);
+  return { x: box.x, y: box.y, width: box.width, height: box.height, scale: 1 };
+}
+
 /**
- * Screenshots the viewport until two shots in a row are byte-equal, then returns those bytes. A still page repeats
+ * Screenshots the viewport, or `clip` of it, until two shots in a row are byte-equal, then returns those bytes. A still page repeats
  * at once, while an animation, a late font or a redraw shows up as a difference.
  * @returns {Promise<Buffer>}
  */
-async function stillShot(browser, name) {
+async function stillShot(browser, name, clip) {
   let last = null;
   for (let shots = 0; shots < 24; shots++) {
-    const now = Buffer.from((await browser.send("Page.captureScreenshot", { format: "png" })).data, "base64");
+    const now = Buffer.from((await browser.send("Page.captureScreenshot", { format: "png", clip })).data, "base64");
     if (last?.equals(now)) return now;
     last = now;
     await browser.sleep(250);
@@ -3007,9 +3016,10 @@ function publish(staged, qualities) {
     if (!same) writeFileSync(target, bytes);
     return `${bytes.length.toLocaleString("en-US").padStart(7)} ${same ? "unchanged" : "changed  "}`;
   };
-  for (const { name, size, avifBytes } of PICTURES) {
+  for (const { name, avifBytes } of PICTURES) {
     const avif = avifBytes ? `   avif ${put(`${name}.avif`)}   (quality ${qualities.get(name)}, budget ${avifBytes.toLocaleString("en-US")})` : "";
-    console.log(`gallery: ${name.padEnd(9)}  ${size.join("x")}  png ${put(`${name}.png`)}${avif}`);
+    const { width, height } = pngSize(readFileSync(join(staged, `${name}.png`), "base64"), name);
+    console.log(`gallery: ${name.padEnd(9)}  ${`${width}x${height}`.padEnd(9)}  png ${put(`${name}.png`)}${avif}`);
   }
 }
 
@@ -3026,7 +3036,7 @@ async function captureGallery(origin) {
       console.log(`gallery: rendered with ${await browser.evalJs("navigator.userAgent.match(/\\w*Chrome\\/[\\d.]+/)?.[0] ?? navigator.userAgent")}`);
       let page = null;
       for (const picture of PICTURES) {
-        await browser.size(...picture.size);
+        await sizeFor(browser, picture);
         if (picture.page !== page) {
           await browser.goto(origin + picture.page.path);
           await browser.waitFor(FONT_LOADED, 40);
@@ -3036,7 +3046,7 @@ async function captureGallery(origin) {
         await picture.show(browser);
         const error = await browser.evalJs("T.err()");
         if (error) fail(`gallery: ${picture.name} shows ${JSON.stringify(error)}. No image was changed.`);
-        writeFileSync(join(staged, `${picture.name}.png`), await stillShot(browser, picture.name));
+        writeFileSync(join(staged, `${picture.name}.png`), await stillShot(browser, picture.name, picture.crop && (await cropBox(browser, picture))));
         if (picture.avifBytes) qualities.set(picture.name, encodeAvif(staged, picture.name, picture.avifBytes));
       }
     } finally {
