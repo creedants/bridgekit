@@ -2,7 +2,8 @@
 
 /*
   Type: 14px for labels, tables and notes, 16px for prose and buttons, and the display face for the titles. A button
-  inside a table's toolbar, a panel or a chip stays at 14px, so it sits on the line of text beside it.
+  inside a table's toolbar, a panel or a chip stays at 14px, so it sits on the line of text beside it. Tabs are 15px,
+  and header buttons 14px on a phone, to fit one line.
 */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -87,7 +88,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 21px; font-weight: 600; letter-spacing: -0.036em; color: var(--text); text-decoration: none; white-space: nowrap; }
 .mark { width: 28px; height: 28px; flex: none; }
-/* The file's name takes the room the buttons leave, so only enlarged text sends the buttons to a second line. */
+/* The file's name takes the room the buttons leave, so a long name never sends the buttons to a second line. */
 .source { flex: 1; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status { color: var(--text-2); white-space: nowrap; }
 .topbar nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
@@ -100,7 +101,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .error { margin: 16px var(--edge) 0; padding: 8px 12px; border: 1px solid var(--down); border-radius: var(--radius); color: var(--error); background: var(--error-bg); }
 .notice { margin-bottom: 16px; padding: 8px 12px; border: 1px solid var(--text); border-radius: var(--radius); }
 
-/* Full width up to 720px: as an auto-margined flex item it would otherwise grow to the example table. */
+/* Full width up to 760px: as an auto-margined flex item it would otherwise grow to the example table. */
 .empty { width: 100%; max-width: 760px; margin: clamp(32px, 9vh, 96px) auto 0; padding: 0 20px 48px; }
 .empty h1 { margin-bottom: 12px; font-size: clamp(30px, 4vw, 40px); }
 .empty p { font-size: 16px; line-height: 1.5; color: var(--text-2); }
