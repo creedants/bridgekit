@@ -73,7 +73,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-/* --clear-top is the header's height and 16px more. App.tsx sets it; 80px is right while the header is on one line. */
+/* --clear-top is the header's height and 16px more. App.tsx sets it; 80px is right while the header is on one line at normal text size. */
 .shell { --clear-top: 80px; --edge: clamp(16px, 2.6vw, 40px); min-height: 100vh; display: flex; flex-direction: column; }
 /* The header is ink, as on the site's other pages. */
 .topbar {

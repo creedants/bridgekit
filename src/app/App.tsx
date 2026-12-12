@@ -334,8 +334,8 @@ function useEngine(): EngineState {
 const HEADER_ROOM = 16;
 
 /**
- * Keeps `--clear-top` at the header's height, which grows when its buttons or its words wrap. Without
- * ResizeObserver the stylesheet's height for one line stays.
+ * Keeps `--clear-top` at the header's height and HEADER_ROOM more. The header grows when its buttons or its words
+ * wrap. Without ResizeObserver the stylesheet's value stays.
  */
 function keepClearOf(header: HTMLElement | null): (() => void) | undefined {
   const page = header?.parentElement;

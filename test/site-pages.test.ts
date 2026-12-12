@@ -278,7 +278,7 @@ test("below 720px the Guide shows a phone crop of each picture, with its own siz
     for (const source of [avif, png]) {
       assert.deepEqual([source.get("width"), source.get("height")], [String(size.width), String(size.height)], crop);
     }
-    // The tool's smallest words are 14px and a picture is taken at scale 2. The Guide gives it 326px on a 360px screen.
+    // The smallest words in these crops are 14px and a picture is taken at scale 2. The Guide gives it 326px on a 360px screen.
     assert.ok((14 * 326) / (size.width / 2) >= 11, `${crop} is ${size.width} pixels wide: its words come out under 11px on a 360px screen`);
     phone.push(crop);
   }

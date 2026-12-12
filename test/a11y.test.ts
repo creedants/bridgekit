@@ -771,7 +771,7 @@ test("the results tabs move and select with the arrow, Home and End keys", async
   }
 });
 
-test("the arrows, Home, End and a click bring the whole selected tab into view once its bolder label is drawn", async () => {
+test("Right Arrow, Home, End and a click bring the whole selected tab into view once its bolder label is drawn", async () => {
   const raw = await openDatabase();
   const mounted = await mountApp("?sample=1000", queued(raw));
   const scrolls: { label: string; selected: string | null; focused: boolean; options: unknown }[] = [];

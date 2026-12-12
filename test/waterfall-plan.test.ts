@@ -265,7 +265,7 @@ function smallBridge(bars: Step[], width: number) {
 
 test("a small bridge prints both totals, and an effect only where it clears every other label and bar by 4 px", () => {
   const bridges = { "ten steps": tenSteps(), "sample-like": SAMPLE };
-  // The widths a small panel gets on a page from 360 to 1440 px, and a wide one that has room for more.
+  // About the widths a small panel gets on a page from 360 to 1440 px, and a wide one that has room for more.
   // The drawing rounds its numbers to a tenth, so 4 px of room can read as 3.9.
   for (const [name, bars] of Object.entries(bridges)) {
     const counts = [308, 323, 333, 358, 700].map((width) => {
