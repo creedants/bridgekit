@@ -361,6 +361,7 @@ dialog.saved-bridge .total td { font-weight: 600; }
   .empty p a { margin-inline: -6px; padding: 14px 6px; }
   .empty p.row { margin-bottom: 16px; }
   summary { padding-block: 12px; }
+  tr.clickable { height: 44px; }
   .level-head, .chip { gap: 8px; }
 }
 .tip-action { margin-top: 6px; font-weight: 600; }
