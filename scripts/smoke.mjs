@@ -2963,7 +2963,7 @@ const PICTURES = [
   { name: "g-bridge", page: APP, size: GUIDE, avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
   { name: "g-movers", page: APP, size: GUIDE, avifBytes: 40_000, show: openFirstMover },
   { name: "g-price", page: APP, size: GUIDE, avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
-  { name: "g-setup", page: APP, size: GUIDE, avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('table.narrow-wide tbody tr')") },
+  { name: "g-setup", page: APP, size: GUIDE, avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
   { name: "og-bridge", page: HOME, size: [1200, 630], avifBytes: null, show: homeAsCard },
   { name: "logo-512", page: HOME, size: [512, 512], avifBytes: null, show: markAlone },
 ];

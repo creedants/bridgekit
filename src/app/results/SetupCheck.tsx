@@ -31,32 +31,34 @@ export function SetupCheck(props: { run: Run; query: (() => Promise<Query>) | nu
   const prices = rows.map((r) => r.price);
   return (
     <div>
-      <table className="dense narrow-wide">
-        <thead>
-          <tr>
-            <th>Attributes used</th>
-            <th className="num">Price</th>
-            <th className="num">vs your setup</th>
-            <th className="num">Mix</th>
-            <th className="num">New and discontinued</th>
-            <th className="num">Matched exactly</th>
-            <th className="num">Configurations</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={row.label} className={i === 0 ? "total" : ""}>
-              <td title={[row.label, row.levels.map((l) => l.name).join(" › ")].filter(Boolean).join(" · ")}>{shorten(row.label)}</td>
-              <td className="num">{signedWhole(row.price)}</td>
-              <td className="num">{i === 0 ? "" : signedWhole(row.price - rows[0].price)}</td>
-              <td className="num">{signedWhole(row.mix)}</td>
-              <td className="num">{signedWhole(row.newAndDiscontinued)}</td>
-              <td className="num">{matchedPercent(row.exactShare)}</td>
-              <td className="num">{whole(row.cells)}</td>
+      <div className="scroll whole narrow-wide">
+        <table className="dense">
+          <thead>
+            <tr>
+              <th>Attributes used</th>
+              <th className="num">Price</th>
+              <th className="num">vs your setup</th>
+              <th className="num">Mix</th>
+              <th className="num">New and discontinued</th>
+              <th className="num">Matched exactly</th>
+              <th className="num">Configurations</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={row.label} className={i === 0 ? "total" : ""}>
+                <td title={[row.label, row.levels.map((l) => l.name).join(" › ")].filter(Boolean).join(" · ")}>{shorten(row.label)}</td>
+                <td className="num">{signedWhole(row.price)}</td>
+                <td className="num">{i === 0 ? "" : signedWhole(row.price - rows[0].price)}</td>
+                <td className="num">{signedWhole(row.mix)}</td>
+                <td className="num">{signedWhole(row.newAndDiscontinued)}</td>
+                <td className="num">{matchedPercent(row.exactShare)}</td>
+                <td className="num">{whole(row.cells)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="hint">{setupCheckHint(prices, rows.length)}</p>
     </div>
   );

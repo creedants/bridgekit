@@ -2,7 +2,7 @@ import { BarChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import type { EChartsCoreOption } from "echarts/core";
-import { LegacyGridContainLabel } from "echarts/features";
+import { LabelLayout, LegacyGridContainLabel } from "echarts/features";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
@@ -12,7 +12,7 @@ import { compact, roundedCompact, signedRoundedCompact } from "./format.ts";
 import { axisCaption, axisFloor, chartStack, steps, type Step, type ValueScale } from "./small-bridges.ts";
 import type { RoundedBridge } from "../summary.ts";
 
-echarts.use([BarChart, GridComponent, TooltipComponent, LegacyGridContainLabel, CanvasRenderer]);
+echarts.use([BarChart, GridComponent, TooltipComponent, LabelLayout, LegacyGridContainLabel, CanvasRenderer]);
 
 /** The three colour words, the caller's controls and any action of its own. */
 export function Legend(props: { controls?: React.ReactNode; actions?: React.ReactNode }) {

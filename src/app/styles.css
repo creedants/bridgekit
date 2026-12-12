@@ -114,8 +114,6 @@ aside[hidden] { display: block; visibility: hidden; position: absolute; width: 3
 main { padding: 24px var(--edge) 48px; min-width: 0; }
 @media (max-width: 720px) {
   h1 { font-size: 26px; }
-  .title-row > span { margin-left: 0; }
-  .edit-setup { margin-left: auto; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   aside { padding-inline: var(--edge); }
   .source, .status, .topbar nav a { display: none; }
@@ -161,10 +159,18 @@ fieldset p { margin: 0; }
 .results-title:focus { outline: none; }
 .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 16px; }
 .title-row > span { margin-left: auto; font-size: 16px; }
+@media (max-width: 720px) {
+  .title-row > span { margin-left: 0; }
+  .edit-setup { margin-left: auto; }
+  /* On its own line, the search leaves one line for the buttons after it. */
+  .toolbar input[type="search"] { flex: 1 0 100%; }
+  /* Alone on its line, a button without an edge lines up by its words. */
+  .legend > .quiet { margin-left: -7px; }
+}
 .edit-setup { scroll-margin-block: 80px; min-height: 36px; gap: 8px; font-size: 16px; }
 .edit-setup[aria-expanded="false"] { border-color: var(--action); background: var(--action); color: var(--action-text); }
 .edit-setup[aria-expanded="false"]:hover { background: var(--action); box-shadow: inset 0 0 0 2px currentColor; }
-.toolbar .error { margin: 0; }
+.toolbar .error { max-width: 100%; margin: 0; }
 .coarse-pointer { display: none; }
 @media (pointer: coarse) {
   .fine-pointer { display: none; }
@@ -214,6 +220,9 @@ button.action { justify-content: center; }
   are in em, so larger text takes the narrower layout.
 */
 [role="tabpanel"] { container: panel / inline-size; }
+/* The line under the tabs already tops a panel that opens on its figures or a heading. */
+[role="tabpanel"] > div > .kpis:first-child { margin-top: -6px; border-top: 0; }
+[role="tabpanel"] > div > h3:first-child { margin-top: 0; }
 .bridge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 36px; align-items: start; }
 @container panel (min-width: 70em) { .bridge { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 @container panel (min-width: 86em) { .bridge { grid-template-columns: minmax(0, 1fr) minmax(42em, 1.1fr); } }
@@ -248,7 +257,7 @@ button.action { justify-content: center; }
 .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; }
 
 .split { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
-.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px 24px; margin: 12px 0; }
+.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px 24px; margin: 12px 0; }
 .panel { border-top: 1px solid var(--line-strong); padding-top: 8px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .panel .chart { height: 150px; }
 .panel-title { font-size: 16px; font-weight: 600; text-align: left; min-height: 0; padding: 0; border: 0; background: none; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -267,8 +276,11 @@ table.narrow { max-width: 480px; }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: var(--accent-soft); }
 .scroll { overflow: auto; max-height: calc(100vh - 250px); border-bottom: 1px solid var(--text); }
+.scroll.whole { max-height: none; }
 .scroll table tr:last-child td { border-bottom: 0; }
-:is(table, .scroll) + .hint { margin-top: 8px; }
+/* A right-aligned number would otherwise run into the words of the next column. */
+.num + :not(.num) { padding-left: 24px; }
+:is(table, .scroll) + :is(.hint, .ok) { margin-top: 8px; }
 .bridge td:first-child { white-space: normal; overflow-wrap: anywhere; }
 
 .toolbar { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
@@ -287,6 +299,8 @@ tr.clickable:hover td { background: var(--accent-soft); }
 .team input { min-width: 0; flex: 1; }
 .team .row { flex-wrap: nowrap; }
 .team details summary { cursor: pointer; color: var(--text-2); }
+.team details > :not(summary) { margin-top: 6px; }
+.team .error { margin: 8px 0; font-size: 14px; color: var(--error); }
 .team .danger { margin-top: 8px; }
 .saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .saved li { display: flex; gap: 6px; align-items: center; min-width: 0; }
@@ -296,7 +310,7 @@ button.link:hover:not(:disabled) { background: none; text-decoration-thickness: 
 .empty .team { margin-top: 32px; border-top: 1px solid var(--line); border-bottom: 0; max-width: 480px; }
 dialog.saved-bridge { border: 0; border-radius: var(--radius); padding: 20px 24px 24px; max-width: 600px; width: calc(100% - 32px); background: var(--bg); color: var(--text); }
 dialog.saved-bridge::backdrop { background: var(--shade); }
-dialog.saved-bridge h3 { margin: 0; }
+dialog.saved-bridge h3 { flex: 1; margin: 0; }
 dialog.saved-bridge table { margin: 8px 0; }
 dialog.saved-bridge .total td { font-weight: 600; }
 .ai { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -316,7 +330,7 @@ dialog.saved-bridge .total td { font-weight: 600; }
   .scroll { max-height: none; overflow: visible; border: 0; }
   main { padding: 0; }
 }
-table.narrow-wide { max-width: 900px; }
+.narrow-wide { max-width: 900px; }
 .rollup { display: flex; gap: 6px; align-items: flex-start; }
 .rollup .hint { flex: 1; margin: 0; }
 .example { margin: 6px 0 8px; }
