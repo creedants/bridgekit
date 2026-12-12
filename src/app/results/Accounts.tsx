@@ -91,21 +91,23 @@ export function Accounts(props: {
         {groups.map((g) => (
           <div key={g.status}>
             <h3>{ACCOUNT_LABELS[g.status]}: largest {g.top.length}</h3>
-            <table className="dense">
-              <thead>
-                <tr><th>{column}</th><th className="num">Prior</th><th className="num">Current</th><th className="num">Change</th></tr>
-              </thead>
-              <tbody>
-                {g.top.map((a) => (
-                  <tr key={a.name ?? "(blank)"}>
-                    <TextCell value={a.name} />
-                    <td className="num">{whole(a.prior)}</td>
-                    <td className="num">{whole(a.current)}</td>
-                    <td className="num strong">{signedWhole(a.change)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="scroll whole">
+              <table className="dense">
+                <thead>
+                  <tr><th>{column}</th><th className="num">Prior</th><th className="num">Current</th><th className="num">Change</th></tr>
+                </thead>
+                <tbody>
+                  {g.top.map((a) => (
+                    <tr key={a.name ?? "(blank)"}>
+                      <TextCell value={a.name} />
+                      <td className="num">{whole(a.prior)}</td>
+                      <td className="num">{whole(a.current)}</td>
+                      <td className="num strong">{signedWhole(a.change)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
       </div>
