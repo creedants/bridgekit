@@ -17,6 +17,8 @@ const TERMS_DESCRIPTION =
   "The terms for using PVM Bridge: the free tool, the open-source license, what we provide and what we do not, and how to contact us.";
 const PRO_FEATURES =
   "Planned features include saved workspaces across devices, shared setups for a team, PowerPoint export and AI commentary on each bridge.";
+const PRICING_TEXT =
+  `Free $0 The whole tool. No row limit. Open the tool → Pro is planned. $19 per user per month, expected No launch date yet. ${PRO_FEATURES} AI commentary would send the bridge totals, never your file, to Anthropic's Claude. See the privacy page Follow on GitHub`;
 
 type Page = { file: string; address: string };
 
@@ -669,11 +671,16 @@ function pricingOf(html: string): string {
   return section[1];
 }
 
-test("the Pro plan names only the planned features", () => {
-  const text = textOf(pricingOf(readPage("index.html")));
-  assert.ok(text.includes(PRO_FEATURES), `index.html does not say "${PRO_FEATURES}"`);
-  assert.equal(text.split(/planned features/i).length, 2, "index.html names the planned features more than once");
-  assert.ok(text.includes("Free $0 The whole tool. No row limit."), `index.html does not say what is free beside its price: "${text}"`);
+test("the Pricing section promises the planned features and nothing more", () => {
+  const html = readPage("index.html");
+  const promised = `${PRO_FEATURES}</p>`;
+  assert.ok(html.includes(promised), `index.html does not say "${PRO_FEATURES}"`);
+  for (const [build, features] of BUILDS) {
+    const pricing = (page: string) => textOf(pricingOf(applyFeatureBlocks(page, features)));
+    assert.equal(pricing(html), PRICING_TEXT, `the Pricing section of the ${build} build says something other than the approved plans`);
+    const added = html.replace(promised, `${promised}<p>Automatic forecasting.</p>`);
+    assert.notEqual(pricing(added), PRICING_TEXT, "a feature added to the Pro plan goes unnoticed");
+  }
 });
 
 test("the styled images scale their width and let the height follow", () => {
