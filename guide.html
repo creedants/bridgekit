@@ -20,114 +20,169 @@
   </head>
   <body>
     <header class="nav">
-      <div class="shell nav-inner">
-        <a class="wordmark" href="/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--plum)"/><rect x="6" y="17" width="5" height="9" fill="#fff"/><rect x="13.5" y="12" width="5" height="5" fill="#fff" opacity=".75"/><rect x="21" y="6" width="5" height="20" fill="#fff"/></svg>PVM Bridge</a>
-        <nav>
+      <div class="wrap">
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--blue)"/><rect x="6" y="17" width="5" height="9" fill="#fff"/><rect x="13.5" y="12" width="5" height="5" fill="#fff" opacity=".75"/><rect x="21" y="6" width="5" height="20" fill="#fff"/></svg>PVM Bridge</a>
+        <nav aria-label="Site">
           <a class="wide" href="/guide.html">Guide</a>
           <a class="wide" href="/method.html">Method</a>
           <a href="/#pricing">Pricing</a>
-          <a class="button" href="/app/">Open the tool</a>
+          <a class="load" href="/app/">Load your own file</a>
         </nav>
       </div>
     </header>
 
-    <article>
-      <div class="wrap narrow">
-        <h1>Run your first bridge</h1>
-        <p class="date">Updated <time datetime="2026-10-31">31 October 2026</time>.</p>
-        <p class="sub">From a sales export to a bridge you can defend, in about five minutes. To follow along without a file, <a href="/app/?sample">open the tool with sample data</a>.</p>
-
-        <h2>1. Check your file</h2>
-        <p>Use one row per sales line, or per group of lines. A summarized export works as well as invoice detail, as long as it has these columns:</p>
-        <div class="boxed">
-          <table>
-            <thead><tr><th>Column</th><th>Needed</th><th>Notes</th></tr></thead>
-            <tbody>
-              <tr><td>Period or date</td><td>Yes</td><td>A label such as <code>2026</code> or <code>YTD Aug 2026</code> (year to date), or a date. With a date you can compare by year, year to date, quarter or month. If your year does not start in January, choose the month it starts in.</td></tr>
-              <tr><td>Units</td><td>Yes</td><td>The quantity sold, such as pieces or cases. The tool divides sales by this count to calculate average price.</td></tr>
-              <tr><td>Sales</td><td>Yes</td><td>Net sales is the usual choice.</td></tr>
-              <tr><td>Gross sales</td><td>No</td><td>Sales before discounts. Adding it splits price into list price and discounts.</td></tr>
-              <tr><td>Cost</td><td>No</td><td>Adding it turns the bridge into a margin bridge, with price and unit cost shown separately.</td></tr>
-              <tr><td>Product attributes</td><td>At least one</td><td>Product, or the attributes that define it: model, finish, color and material.</td></tr>
-              <tr><td>Customer, region, channel</td><td>No</td><td>Use them as attributes or as filters.</td></tr>
-            </tbody>
-          </table>
+    <main>
+      <article>
+        <div class="stage">
+          <div class="wrap">
+            <h1>Run your first bridge</h1>
+            <p class="date">Updated <time datetime="2026-10-31">31 October 2026</time>.</p>
+            <p class="sub">From a sales export to a bridge you can defend, in about five minutes. To follow along without a file, <a href="/app/?sample">open the tool with sample data</a>.</p>
+            <nav class="links" aria-label="On this page">
+              <a href="#setup">Setup</a>
+              <a href="#results">Reading results</a>
+              <a href="#export">Export</a>
+            </nav>
+          </div>
         </div>
-        <p>Numbers written like 12,50 or 1.234,56 are read with the comma as the decimal mark when every value in the column is written that way. Whole numbers written like 9.600 or 1.234.567 are read with the dot between thousands when the file is separated by semicolons or a value has more than one dot. The Data check tab says when either happened.</p>
-        <p>CSV and Excel (.xlsx, first sheet) files are accepted. The file is read in your browser and is not uploaded. To see the layout, <a href="/sample-sales.csv" download>download a small sample file</a> of made-up sales.</p>
 
-        <h2>2. Load and set up</h2>
-        <ol>
-          <li>Drop the file on the tool, or use <b>Choose file</b>. You can also copy a range of cells in Excel, header row included, and paste it into the tool.</li>
-          <li>Under <b>Periods</b>, pick the period column and the two periods to compare.</li>
-          <li>Under <b>Measures</b>, pick units and sales. The tool guesses these from the column names; check them.</li>
-          <li>Under <b>Attributes</b>, add the columns that define the product, most important first. To treat two columns as one attribute, use <b>+ combine</b>. If the tool finds columns that roll up into each other, such as product, family and category, it offers to add them in order.</li>
-          <li>Choose <b>Calculate bridge</b>.</li>
-        </ol>
-        <p>The tool can remember your column choices, attribute order and options in this browser, so the next file with the same columns opens with the same setup. It is off until you tick <b>Remember this setup in this browser</b>. Filter selections and your data are never stored. Unticking the box deletes what was stored. To move a setup to another computer or share it, choose <b>Save setup to file</b>.</p>
+        <section class="wrap">
+          <h2>1. Check your file</h2>
+          <div class="text">
+            <p>Use one row per sales line, or per group of lines. A summarized export works as well as invoice detail, as long as it has these columns:</p>
+            <div class="boxed stack needs">
+              <table>
+                <thead><tr><th>Column</th><th>Needed</th><th>Notes</th></tr></thead>
+                <tbody>
+                  <tr><td>Period or date</td><td>Yes</td><td>A label such as <code>2026</code> or <code>YTD Aug 2026</code> (year to date), or a date. With a date you can compare by year, year to date, quarter or month. If your year does not start in January, choose the month it starts in.</td></tr>
+                  <tr><td>Units</td><td>Yes</td><td>The quantity sold, such as pieces or cases. The tool divides sales by this count to calculate average price.</td></tr>
+                  <tr><td>Sales</td><td>Yes</td><td>Net sales is the usual choice.</td></tr>
+                  <tr><td>Gross sales</td><td>No</td><td>Sales before discounts. Adding it splits price into list price and discounts.</td></tr>
+                  <tr><td>Cost</td><td>No</td><td>Adding it turns the bridge into a margin bridge, with price and unit cost shown separately.</td></tr>
+                  <tr><td>Product attributes</td><td>At least one</td><td>Product, or the attributes that define it: model, finish, color and material.</td></tr>
+                  <tr><td>Customer, region, channel</td><td>No</td><td>Use them as attributes or as filters.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Numbers written like 12,50 or 1.234,56 are read with the comma as the decimal mark when every value in the column is written that way. Whole numbers written like 9.600 or 1.234.567 are read with the dot between thousands when the file is separated by semicolons or a value has more than one dot. The Data check tab says when either happened.</p>
+            <p>CSV and Excel (.xlsx, first sheet) files are accepted. The file is read in your browser and is not uploaded. To see the layout, <a href="/sample-sales.csv" download>download a small sample file</a> of made-up sales.</p>
+          </div>
+        </section>
 
-        <h2>3. Read the bridge</h2>
-        <figure class="shot" style="margin-top: 16px"><picture><source type="image/avif" srcset="/img/g-bridge.avif" /><img src="/img/g-bridge.png" alt="The bridge tab: a waterfall chart, the bridge table, a match coverage table and a written summary" width="1280" height="860" loading="lazy" decoding="async" style="width: 100%; display: block; height: auto" /></picture></figure>
-        <ul style="margin-top: 16px">
-          <li><b>Price, or list price and discounts:</b> measured only on configurations that sold in both periods.</li>
-          <li><b>Volume:</b> the <a href="/price-volume-mix-analysis.html">change in units</a> at last period’s overall average price.</li>
-          <li><b>Mix, one line per attribute:</b> the effect of selling a different blend.</li>
-          <li><b>New and discontinued configurations:</b> see the <a href="/method.html">method page</a> for the two ways to show them.</li>
-          <li><b>Sales with no units:</b> rebates, credits and fees. This line appears only if your file has such rows.</li>
-        </ul>
-        <p>Below the chart, the <b>match table</b> shows how much of current sales was compared against an exact prior configuration. That share is how much evidence the price number rests on.</p>
+        <section class="wrap">
+          <h2 id="setup">2. Load and set up</h2>
+          <div class="text">
+            <ol>
+              <li>Drop the file on the tool, or use <b>Choose file</b>. You can also copy a range of cells in Excel, header row included, and paste it into the tool.</li>
+              <li>Under <b>Periods</b>, pick the period column and the two periods to compare.</li>
+              <li>Under <b>Measures</b>, pick units and sales. The tool guesses these from the column names; check them.</li>
+              <li>Under <b>Attributes</b>, add the columns that define the product, most important first. To treat two columns as one attribute, use <b>+ combine</b>. If the tool finds columns that roll up into each other, such as product, family and category, it offers to add them in order.</li>
+              <li>Choose <b>Calculate bridge</b>.</li>
+            </ol>
+            <p>The tool can remember your column choices, attribute order and options in this browser, so the next file with the same columns opens with the same setup. It is off until you tick <b>Remember this setup in this browser</b>. Filter selections and your data are never stored. Unticking the box deletes what was stored. To move a setup to another computer or share it, choose <b>Save setup to file</b>.</p>
+          </div>
+        </section>
 
-        <h2>4. Find what is behind a bar</h2>
-        <p>Click any bar to open <b>Movers</b>, sorted by that effect. Click a row to break it down by the next attribute. Each row’s effects add up to that row’s own change in sales, so any subtotal can be checked by hand.</p>
+        <section class="wrap">
+          <h2 id="results">3. Read the bridge</h2>
+          <div class="text">
+            <figure class="shot"><picture><source type="image/avif" srcset="/img/g-bridge.avif" /><img src="/img/g-bridge.png" alt="The bridge tab: a waterfall chart, the bridge table, a match coverage table and a written summary" width="1280" height="860" loading="lazy" decoding="async" style="width: 100%; display: block; height: auto" /></picture></figure>
+            <ul>
+              <li><b>Price, or list price and discounts:</b> measured only on configurations that sold in both periods.</li>
+              <li><b>Volume:</b> the <a href="/price-volume-mix-analysis.html">change in units</a> at last period’s overall average price.</li>
+              <li><b>Mix, one line per attribute:</b> the effect of selling a different blend.</li>
+              <li><b>New and discontinued configurations:</b> see the <a href="/method.html">method page</a> for the two ways to show them.</li>
+              <li><b>Sales with no units:</b> rebates, credits and fees. This line appears only if your file has such rows.</li>
+            </ul>
+            <p>Below the chart, the <b>match table</b> shows how much of current sales was compared against an exact prior configuration. That share is how much evidence the price number rests on.</p>
+          </div>
+        </section>
 
-        <p>The <b>Accounts</b> tab answers a different question: how much of the change came from new customers, lost customers, and existing ones buying more or less. Pick any column as the account.</p>
+        <section class="wrap">
+          <h2>4. Find what is behind a bar</h2>
+          <div class="text">
+            <p>Click any bar to open <b>Movers</b>, sorted by that effect. Click a row to break it down by the next attribute. Each row’s effects add up to that row’s own change in sales, so any subtotal can be checked by hand.</p>
 
-        <h2>5. See how widely price moved</h2>
-        <figure class="shot" style="margin-top: 16px"><picture><source type="image/avif" srcset="/img/g-price.avif" /><img src="/img/g-price.png" alt="The price changes tab: share of matched sales in each band of price change" width="1280" height="860" loading="lazy" decoding="async" style="width: 100%; display: block; height: auto" /></picture></figure>
-        <p style="margin-top: 16px"><b>Price changes</b> groups matched sales by how much their average price moved. On a margin bridge it groups matched margin by how much average unit margin moved. Use it to answer “how much of the book actually got the increase?”</p>
+            <p>The <b>Accounts</b> tab answers a different question: how much of the change came from new customers, lost customers, and existing ones buying more or less. Pick any column as the account.</p>
+          </div>
+        </section>
 
-        <p>Under the bands, <b>Did the increase stick?</b> takes the increase you planned and shows the realized change against it for each group.</p>
+        <section class="wrap">
+          <h2>5. See how widely price moved</h2>
+          <div class="text">
+            <figure class="shot"><picture><source type="image/avif" srcset="/img/g-price.avif" /><img src="/img/g-price.png" alt="The price changes tab: share of matched sales in each band of price change" width="1280" height="860" loading="lazy" decoding="async" style="width: 100%; display: block; height: auto" /></picture></figure>
+            <p><b>Price changes</b> groups matched sales by how much their average price moved. On a margin bridge it groups matched margin by how much average unit margin moved. Use it to answer “how much of the book actually got the increase?”</p>
 
-        <h2>6. Find who pays less for the same thing</h2>
-        <p>Add customer as the last attribute and open <b>Price gaps</b>. Each customer’s price is compared with the average for the same product. The list shows the largest gaps and what they are worth. Gaps often have good reasons, such as volume tiers, so treat it as a list of places to look.</p>
+            <p>Under the bands, <b>Did the increase stick?</b> takes the increase you planned and shows the realized change against it for each group.</p>
+          </div>
+        </section>
 
-        <h2>7. Test your choice of attributes</h2>
-        <figure class="shot" style="margin-top: 16px"><picture><source type="image/avif" srcset="/img/g-setup.avif" /><img src="/img/g-setup.png" alt="The setup check tab: the bridge recalculated with each attribute left out" width="1280" height="860" loading="lazy" decoding="async" style="width: 100%; display: block; height: auto" /></picture></figure>
-        <p style="margin-top: 16px"><b>Setup check</b> reruns the bridge with each attribute left out.</p>
-        <ul>
-          <li>If leaving an attribute out moves price a lot, that attribute carries real mix. Keep it. Unless it describes the customer, not the product: that one goes last or can be left out.</li>
-          <li>If it barely moves price and leaving it out raises the match rate, the attribute is adding noise. Consider dropping it.</li>
-        </ul>
+        <section class="wrap">
+          <h2>6. Find who pays less for the same thing</h2>
+          <div class="text">
+            <p>Add customer as the last attribute and open <b>Price gaps</b>. Each customer’s price is compared with the average for the same product. The list shows the largest gaps and what they are worth. Gaps often have good reasons, such as volume tiers, so treat it as a list of places to look.</p>
+          </div>
+        </section>
 
-        <h2>8. Look across more than two periods</h2>
-        <p>With a date column, compare by quarter or month and open <b>Trend</b>. It runs one bridge for each pair of consecutive periods, so you can see when a price change landed.</p>
+        <section class="wrap">
+          <h2>7. Test your choice of attributes</h2>
+          <div class="text">
+            <figure class="shot"><picture><source type="image/avif" srcset="/img/g-setup.avif" /><img src="/img/g-setup.png" alt="The setup check tab: the bridge recalculated with each attribute left out" width="1280" height="860" loading="lazy" decoding="async" style="width: 100%; display: block; height: auto" /></picture></figure>
+            <p><b>Setup check</b> reruns the bridge with each attribute left out.</p>
+            <ul>
+              <li>If leaving an attribute out moves price a lot, that attribute carries real mix. Keep it. Unless it describes the customer, not the product: that one goes last or can be left out.</li>
+              <li>If it barely moves price and leaving it out raises the match rate, the attribute is adding noise. Consider dropping it.</li>
+            </ul>
+          </div>
+        </section>
 
-        <h2>9. Take it with you</h2>
-        <ul>
-          <li><b>Export Excel</b> writes the bridge, coverage, movers and a detail sheet with live formulas.</li>
-          <li>In a CSV export, a name that begins with =, +, - or @ is written with a leading apostrophe, so a spreadsheet reads it as text.</li>
-          <li><b>Download PNG</b> saves the chart for a slide.</li>
-          <li><b>Download report</b> saves one HTML file with the chart, bridge, summary and top movers. It holds totals and a written summary, names the file, the setup, its filter values and the top movers, and holds no rows.</li>
-          <li><b>Copy</b> on the summary and on each table puts it on the clipboard, ready to paste.</li>
-          <li>Your browser’s print command gives a clean page of whichever tab is open.</li>
-        </ul>
+        <section class="wrap">
+          <h2>8. Look across more than two periods</h2>
+          <div class="text">
+            <p>With a date column, compare by quarter or month and open <b>Trend</b>. It runs one bridge for each pair of consecutive periods, so you can see when a price change landed.</p>
+          </div>
+        </section>
 
-        <h2>Common questions when setting up</h2>
-        <dl>
-          <dt>What order should the attributes go in?</dt>
-          <dd>Put the attribute that most defines the product first. Customer usually goes last, so product mix is read before customer mix.</dd>
-          <dt>The match rate is low. What now?</dt>
-          <dd>Open <b>Unmatched</b> to see which configurations are new, then use <b>Setup check</b> to find the attribute that costs the most matches.</dd>
-          <dt>Should returns be in the file?</dt>
-          <dd>They can be. Rows with units are netted within their configuration. Rows with no units are shown on their own line. The <b>Data check</b> tab counts both.</dd>
-        </dl>
+        <section class="wrap">
+          <h2 id="export">9. Take it with you</h2>
+          <div class="text">
+            <ul>
+              <li><b>Export Excel</b> writes the bridge, coverage, movers and a detail sheet with live formulas.</li>
+              <li>In a CSV export, a name that begins with =, +, - or @ is written with a leading apostrophe, so a spreadsheet reads it as text.</li>
+              <li><b>Download PNG</b> saves the chart for a slide.</li>
+              <li><b>Download report</b> saves one HTML file with the chart, bridge, summary and top movers. It holds totals and a written summary, names the file, the setup, its filter values and the top movers, and holds no rows.</li>
+              <li><b>Copy</b> on the summary and on each table puts it on the clipboard, ready to paste.</li>
+              <li>Your browser’s print command gives a clean page of whichever tab is open.</li>
+            </ul>
+          </div>
+        </section>
 
-        <p style="margin-top: 32px"><a class="button" href="/app/">Open the tool</a></p>
-      </div>
-    </article>
+        <section class="wrap">
+          <h2>Common questions when setting up</h2>
+          <div class="text">
+            <dl class="qa">
+              <div>
+                <dt>What order should the attributes go in?</dt>
+                <dd>Put the attribute that most defines the product first. Customer usually goes last, so product mix is read before customer mix.</dd>
+              </div>
+              <div>
+                <dt>The match rate is low. What now?</dt>
+                <dd>Open <b>Unmatched</b> to see which configurations are new, then use <b>Setup check</b> to find the attribute that costs the most matches.</dd>
+              </div>
+              <div>
+                <dt>Should returns be in the file?</dt>
+                <dd>They can be. Rows with units are netted within their configuration. Rows with no units are shown on their own line. The <b>Data check</b> tab counts both.</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <p class="wrap exit"><a class="cta" href="/app/">Open the tool<span aria-hidden="true">→</span></a></p>
+      </article>
+    </main>
 
     <footer>
-      <div class="shell footer-inner">
+      <div class="wrap">
         <span>PVM Bridge, run by Marcus Gibson. MIT license.</span>
         <a href="/app/">Tool</a>
         <a href="/guide.html">Guide</a>
