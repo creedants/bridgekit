@@ -1111,6 +1111,24 @@ async function setupFold(browser, origin) {
 }
 
 /**
+ * A tab's panel is short until its figures load, which pulls the page up for a moment. Once they have loaded, the page
+ * is back where the visitor had it.
+ */
+async function placeKept(browser) {
+  await browser.evalJs("document.querySelector('[role=tab]').focus()");
+  for (const label of ["Movers", "Accounts", "Price changes", "Price gaps"]) {
+    await browser.evalJs("document.querySelector('.tabs').scrollIntoView({ block: 'center' })");
+    await browser.sleep(200);
+    const before = await browser.evalJs("scrollY");
+    await browser.key("ArrowRight");
+    await browser.sleep(900);
+    const [tab, after] = JSON.parse(await browser.evalJs("JSON.stringify([document.querySelector('[role=tab][aria-selected=true]').textContent, scrollY])"));
+    if (tab !== label || Math.abs(after - before) > 1) fail(`place kept: Right Arrow opened ${tab}, expected ${label}, and moved the page from ${before} to ${after}`);
+  }
+  console.log("ok  place kept: the page is where it was once a tab's figures have loaded");
+}
+
+/**
  * The header stays in view, and wraps on a phone, beside a wide title or at enlarged text. What a calculation
  * or Edit setup brings to the top has to land wholly below it, focus ring included, at whatever height it has.
  */
@@ -1156,6 +1174,7 @@ async function headerClear(browser, origin) {
     await browser.waitFor(`document.querySelector('.results-title') !== window.smokeTitle && ${ready}`);
     await browser.sleep(200);
     await clear("Ctrl+Enter", ".results-title");
+    if (text !== 1) await placeKept(browser);
   }
   console.log(`ok  header clear: ${told.length} targets land at least ${Math.min(...told).toFixed(1)} px below the header at normal and enlarged text`);
   await browser.size(1360, 1000);
@@ -3001,7 +3020,7 @@ async function markAlone(browser) {
 
 /** Narrow enough that a crop stays readable in the Guide's column, and tall enough to hold it without scrolling. */
 const GUIDE = /** @type {const} */ ([860, 2000]);
-/** The Guide shows these below 720px, where a wide crop's 14px words would come out under 6px. */
+/** The Guide shows these below 720px, where a wide crop's 14px words would come out far smaller, under 6px on a 390px phone. */
 const PHONE = /** @type {const} */ ({ size: [360, 2400], bleed: true });
 /**
  * The pictures of the tool this mode makes, then the social card and the logo made from the home page, in the order they

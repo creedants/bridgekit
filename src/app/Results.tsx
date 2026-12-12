@@ -129,6 +129,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
   const panelId = `${ids}panel`;
   const tabId = (entry: Tab) => `${ids}tab-${entry}`;
   const tabEls = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelEl = useRef<HTMLDivElement>(null);
   const mixCount = run.result.effects.filter((e) => e.key.startsWith("mix_")).length;
   // With many attributes the chart gets crowded, so mix starts combined.
   const [combineMix, setCombineMix] = useState(mixCount > 4);
@@ -161,10 +162,15 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
   ];
   // A selected tab's label is bolder and so wider, so the strip can only tell how far to scroll once it has rendered.
   const openTab = (id: Tab) => {
+    const panel = panelEl.current;
+    // A new panel is short until its figures load. A scroll call while that shortens the page leaves the page moved, so
+    // the old height stands until the call is made.
+    if (panel) panel.style.minHeight = `${panel.offsetHeight}px`;
     flushSync(() => setTab(id));
     const opened = tabEls.current[tabs.findIndex((entry) => entry.id === id)];
     opened?.focus();
     opened?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "instant" });
+    if (panel) panel.style.minHeight = "";
   };
 
   return (
@@ -216,7 +222,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
       </div>
 
       {/* The Trend, Setup check and Data check panels hold no control of their own, so the panel is their Tab stop. */}
-      <div role="tabpanel" id={panelId} aria-labelledby={tabId(tab)} tabIndex={0}>
+      <div role="tabpanel" ref={panelEl} id={panelId} aria-labelledby={tabId(tab)} tabIndex={0}>
         {tab === "bridge" && (
           <>
             <div className="bridge">
