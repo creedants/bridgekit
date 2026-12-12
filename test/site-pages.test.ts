@@ -919,7 +919,7 @@ test("every site page carries the home page header, footer and look", () => {
       footer,
       `${file} footer differs from the home page: copy index.html's <footer> block`,
     );
-    // The 404 page is served without a build, so it carries its own style. app-theme.test.ts checks it against home.css.
+    // The 404 page is served without a build, so it carries its own style. app-theme.test.ts checks its colors and sizes against home.css.
     if (file === "public/404.html") continue;
     assert.ok(
       /<link\b[^>]*\shref="\/src\/site\/site\.css"/.test(headOf(file, html)),
@@ -1012,7 +1012,7 @@ test("both sample buttons open the sample under either grouping", () => {
   }
 });
 
-/** Every rule of home.css outside a media query, as its selector and its declarations. */
+/** Every rule of home.css, those inside media queries included, as its selector and its declarations. */
 function homeRules(): Array<{ selector: string; body: string }> {
   const css = readFileSync(new URL("../src/site/home.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1].trim(), body: match[2] }));

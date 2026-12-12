@@ -2906,7 +2906,7 @@ async function markAlone(browser) {
 
 const GUIDE = /** @type {const} */ ([1280, 860]);
 /**
- * Every picture of the tool on the site, then the social card and the logo made from the home page, in the order they
+ * The pictures of the tool this mode makes, then the social card and the logo made from the home page, in the order they
  * are taken: opening a mover changes the app's state, and the logo is what is left of the card's page.
  * Each AVIF budget is its first size plus about 5%. og-bridge's limit lives in test/sitemap.test.ts.
  * @type {readonly Picture[]}

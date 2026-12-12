@@ -1,7 +1,8 @@
 /*
   The site's design: colors, type, spacing, header, footer, links, buttons and tables, then the home page's sections.
-  site.css imports this file and adds the reading pages. The sans face and these color values repeat in src/tokens.css
-  for the tool, and public/404.html holds its own copy because it is served without a build. Tests keep them equal.
+  site.css imports this file and adds the reading pages. The sans face and the colors the tool shares repeat in
+  src/tokens.css, and public/404.html repeats the values it needs because it is served without a build. Tests keep them
+  equal.
 */
 @font-face { font-family: "Newsreader"; src: url(/fonts/newsreader.woff2) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
