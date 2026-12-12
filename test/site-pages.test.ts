@@ -1083,7 +1083,7 @@ test("without its styles the home page shows one labelled bridge whose steps add
   assert.ok(html.includes('<caption>Sample sales · <span class="full">Full configuration</span></caption>'), "the table does not name the grouping it shows");
 });
 
-test("every link that grows under a finger keeps its words in a span for the focus ring", () => {
+test("every link inside a sentence keeps its words in a span for the focus ring", () => {
   // The home page has no link inside a sentence.
   const pages = ROOT_PAGES.map((page) => page.file).filter((file) => file !== "index.html");
   for (const file of [...pages, "pay/index.html", "public/404.html"]) {

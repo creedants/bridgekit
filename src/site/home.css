@@ -146,8 +146,8 @@ body:has(#by-model:checked) .read .model { display: block !important; }
 .pick label:hover > span { text-decoration: underline; text-underline-offset: 4px; }
 .pick input { appearance: none; display: grid; place-items: center; flex: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid currentColor; border-radius: 50%; color: inherit; cursor: pointer; }
 .pick input:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-/* The ring goes around the whole label where :has() can draw it, and stays on the radio elsewhere. */
-@supports selector(:has(*)) { .pick input:focus { outline: 0; } }
+/* The ring goes around the whole label, so the radio has none of its own. */
+.pick input:focus { outline: 0; }
 
 /*
   Home: the chart. One scale, 0 to 15 million, for both groupings. Each step is a row, with its bar running across.

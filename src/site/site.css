@@ -31,7 +31,7 @@ article section + section { border-top: 1px solid var(--paper-rule); }
 .text .line { display: flex; min-height: 44px; margin-top: var(--tight); outline-offset: 0; }
 /*
   Under a finger a link inside a sentence gets a full-size target, and the ring stays around its words, on the inner span.
-  The links of a worked example stand alone in their cells, so they take the height of the row.
+  The links of a worked example stand alone in their cells, so each one sets the height of its line.
 */
 @media (pointer: coarse) {
   :is(.text, .sub) a:has(> span) { padding-block: max(0px, 23px - .625em); }
