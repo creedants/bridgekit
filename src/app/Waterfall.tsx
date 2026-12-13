@@ -295,18 +295,13 @@ export function bridgeOption(input: {
   };
 }
 
-/** Where `chart` has drawn `element`, in CSS px from the chart's top left corner. */
 function drawnBox(element: Pick<echarts.graphic.Rect, "getBoundingRect" | "transform">): Box {
   const box = element.getBoundingRect().clone();
   if (element.transform) box.applyTransform(element.transform);
   return { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
 }
 
-/**
- * Every bar of a slim chart and its value label, where `chart` drew them. They are read from the drawing because the
- * chart draws a loss down from zero and cuts a bar off at the end of its axis. Only a label's width is measured
- * here: the chart keeps the width it first measured, which can be a fallback font's.
- */
+/** Only a label's width is measured here: the chart keeps the width it first measured, which can be a fallback font's. */
 export function drawnBars(chart: Pick<echarts.ECharts, "getZr">, bars: Step[], measure: Measure = estimate): LabelledBar[] {
   return chart
     .getZr()
@@ -323,9 +318,15 @@ export function drawnBars(chart: Pick<echarts.ECharts, "getZr">, bars: Step[], m
     });
 }
 
-/** Which value labels a slim chart has room for. `chart` has to show every label, since one left out has no place to read. */
-export function slimLabels(chart: Pick<echarts.ECharts, "getZr">, bars: Step[], measure: Measure = estimate): boolean[] {
-  return shownLabels(drawnBars(chart, bars, measure));
+/** Draws every label, then leaves out the ones with no room where the chart put them. */
+export function drawFitted(
+  chart: Pick<echarts.ECharts, "getZr">,
+  bars: Step[],
+  draw: (printed?: boolean[]) => void,
+  measure: () => Measure = () => estimate,
+): void {
+  draw();
+  draw(shownLabels(drawnBars(chart, bars, measure())));
 }
 
 /**
@@ -406,17 +407,14 @@ export function BridgeChart(props: {
           selectable: () => Boolean(onSelect.current),
         }),
       );
-    // Only the drawn chart says where its bars and labels are, so a slim one is drawn with every label and then
-    // again without those that do not fit.
-    const drawFitted = () => {
-      draw();
-      if (slim) draw(slimLabels(chart, bars, canvasMeasure(theme.font, box.querySelector("canvas") ?? undefined)));
+    const redraw = () => {
+      if (slim) drawFitted(chart, bars, draw, () => canvasMeasure(theme.font, box.querySelector("canvas") ?? undefined));
+      else draw();
     };
-    drawFitted();
-    // A fallback font has other widths, so the labels are fitted again in the page's own once it has loaded.
+    redraw();
     if (slim && document.fonts?.status === "loading") {
       document.fonts.ready.then(() => {
-        if (!chart.isDisposed()) drawFitted();
+        if (!chart.isDisposed()) redraw();
       });
     }
 
@@ -468,7 +466,7 @@ export function BridgeChart(props: {
       if (!slim && JSON.stringify([planAt(now), now < NARROW]) !== drawn) setRedraws((n) => n + 1);
       else {
         chart.resize();
-        if (slim) drawFitted();
+        if (slim) redraw();
       }
     });
     observer.observe(element.current);

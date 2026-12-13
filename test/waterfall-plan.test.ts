@@ -25,7 +25,7 @@ registerHooks({
   },
 });
 
-const { bridgeOption, drawnBars, labelPlan, slimLabels, valueText } = await import("../src/app/Waterfall.tsx");
+const { bridgeOption, drawFitted, drawnBars, labelPlan, valueText } = await import("../src/app/Waterfall.tsx");
 
 const LABELS = [
   "2025",
@@ -233,7 +233,6 @@ echarts.use([SVGRenderer]);
 /** The room between two boxes, side by side or one above the other. Negative when they overlap. */
 const room = (a: Box, b: Box) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
 
-/** A small bridge as a panel first draws it, with every label, and the way to draw it again with only some. */
 function panelChart(bars: Step[], width: number, scale?: ValueScale) {
   const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width, height: 150 });
   const plan = labelPlan(bars.map((bar) => bar.label), bars.map(valueText), width);
@@ -243,7 +242,6 @@ function panelChart(bars: Step[], width: number, scale?: ValueScale) {
   return { chart, draw };
 }
 
-/** The boxes of a drawn chart's bars and of its printed labels, read back from the drawing. */
 function drawnBoxes(chart: echarts.ECharts) {
   const svg = chart.renderToSVGString();
   const columns: Box[] = [...svg.matchAll(/<path d="M([-\d.]+) ([-\d.]+)l([-\d.]+) 0l0 ([-\d.]+)[^>]*fill="#(?:111|222|333)"/g)].map(
@@ -264,19 +262,15 @@ function drawnBoxes(chart: echarts.ECharts) {
   return { columns, labels };
 }
 
-/** A small bridge as a panel ends up drawing it. */
 function smallBridge(bars: Step[], width: number, scale?: ValueScale) {
   const { chart, draw } = panelChart(bars, width, scale);
-  draw(slimLabels(chart, bars));
+  drawFitted(chart, bars, draw);
   const drawn = drawnBoxes(chart);
   chart.dispose();
   return drawn;
 }
 
-/**
- * Both totals are printed, and no printed label comes within 4 px of another or an effect's of another bar. The
- * drawing rounds its numbers to a tenth, so 4 px of room can read as 3.9.
- */
+/** The drawing rounds its numbers to a tenth, so 4 px of room can read as 3.9. */
 function assertLabelsFit(bars: Step[], { columns, labels }: ReturnType<typeof drawnBoxes>, at: string) {
   assert.equal(columns.length, bars.length, `${at}: a bar is missing`);
   assert.equal(labels[0].own, 0, `${at}: the prior total has no label`);
@@ -308,7 +302,6 @@ test("a small bridge prints both totals, and an effect only where it clears ever
   }
 });
 
-/** Bridges with a loss, a total of zero, or both. */
 const LOSSES = {
   "nine effects of which one moved": [-200_000, [10_000, 0, 0, 0, 0, 0, 0, 0, 0]],
   "one effect": [-200_000, [10_000]],
@@ -320,7 +313,6 @@ const LOSSES = {
   "to zero": [-10_000, [-5_000, 15_000]],
 } satisfies Record<string, [number, number[]]>;
 
-/** Every bridge of LOSSES on its own axis and on the one a grid shares, at a phone's panel width and at a wide one. */
 function* lossPanels() {
   for (const [name, [prior, amounts]] of Object.entries(LOSSES)) {
     const bars = bridge(["2025", ...amounts.map((_, i) => `Effect ${i + 1}`), "2026"], prior, amounts);

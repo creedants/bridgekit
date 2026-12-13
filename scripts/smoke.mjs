@@ -1113,6 +1113,8 @@ async function setupFold(browser, origin) {
 /** Two frames on, the page has been laid out again and whatever watches a size has been told. */
 const LAID_OUT = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))";
 
+const EVERY_TABLE_FILLED = "(() => { const tables = [...document.querySelectorAll('[role=tabpanel] table')]; return tables.length > 0 && tables.every((table) => table.querySelector('tbody td.num')); })()";
+
 /**
  * A tab's panel is short until its figures load, which pulls the page up for a moment. On a phone with enlarged text
  * the browser puts the page back once the first tabs have loaded, unless the tool scrolls while the page is short.
@@ -1125,8 +1127,7 @@ async function placeKept(browser) {
     const before = await browser.evalJs("scrollY");
     // A real key press would make the tool ask before the next page opens, and nothing here answers.
     await browser.evalJs("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
-    // Some tabs draw a table before its rows arrive, so every table has to hold a figure.
-    await browser.waitFor("(() => { const tables = [...document.querySelectorAll('[role=tabpanel] table')]; return tables.length > 0 && tables.every((table) => table.querySelector('tbody td.num')); })()");
+    await browser.waitFor(EVERY_TABLE_FILLED);
     await browser.evalJs(LAID_OUT);
     const [tab, after] = JSON.parse(await browser.evalJs("JSON.stringify([document.querySelector('[role=tab][aria-selected=true]').textContent, scrollY])"));
     if (tab !== label || Math.abs(after - before) > 1) fail(`place kept: Right Arrow opened ${tab}, expected ${label}, and moved the page from ${before} to ${after}`);
@@ -1185,17 +1186,22 @@ async function headerClear(browser, origin) {
   await browser.size(1360, 1000);
 }
 
-/**
- * A small bridge leaves out the labels its room cannot hold, and a fallback font has other widths than Instrument Sans.
- * The font's file is held back while the grid draws, then let through. The labels must end as a grid drawn with the
- * font already loaded has them. Runs in a browser that records nothing, because the recorder answers every held request.
- */
+async function smallBridges(origin) {
+  const browser = await open(SECOND_TAB_PORT, { chromium: CHROMIUM });
+  try {
+    await fontRefit(browser, origin);
+    await smallBridgesShrink(browser);
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Its browser keeps no record: the recorder lets every held request go on. */
 async function fontRefit(browser, origin) {
   await browser.size(390, 900);
   await browser.goto(`${origin}/app/?sample=1000`);
   await browser.waitFor("!!document.querySelector('.split select') && !document.querySelector('.status').textContent");
   await browser.send("Fetch.enable", { patterns: [{ urlPattern: "*instrument-sans*" }] });
-  // Each canvas keeps the labels of its last drawing, with the width each had when it was drawn.
   await browser.evalJs(`(() => {
     const { clearRect, fillText } = CanvasRenderingContext2D.prototype;
     const drawn = new WeakMap();
@@ -3310,15 +3316,7 @@ try {
   if (!stamped.length) fail("Excel offline recovery: no stamped retry was recorded, so nothing proves a fresh address was read");
   console.log(`ok  Excel retry: ${stamped.length} of ${excelRequests.length} Excel chunk requests used a stamped address after a failure`);
   await crossPageRemembering(origin);
-  {
-    const smallBrowser = await open(SECOND_TAB_PORT, { chromium: CHROMIUM });
-    try {
-      await fontRefit(smallBrowser, origin);
-      await smallBridgesShrink(smallBrowser);
-    } finally {
-      await smallBrowser.close();
-    }
-  }
+  await smallBridges(origin);
   // The cut-body case loads the app through a forward proxy, so it runs on
   // its own unrecorded browser after the record closes: the judge would flag
   // the proxy origin as another host.
