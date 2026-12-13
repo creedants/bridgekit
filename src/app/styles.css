@@ -215,7 +215,7 @@ button.action { justify-content: center; }
 .results-title { font: 600 16px/1.3 var(--font); letter-spacing: 0; }
 .takeaway { margin-bottom: 16px; overflow-wrap: anywhere; }
 .takeaway p:first-child { font: 500 clamp(28px, 3vw, 40px)/1.1 var(--display); letter-spacing: -.03em; margin-bottom: 4px; }
-.takeaway span { color: var(--accent); white-space: nowrap; }
+.takeaway span { color: var(--accent); display: inline-block; max-width: 100%; }
 .takeaway p + p { font-size: 17px; color: var(--text-2); }
 .takeaway + .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
 .results-anchor { container: results / inline-size; }
@@ -223,7 +223,7 @@ button.action { justify-content: center; }
   .takeaway + .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .takeaway + .kpis .kpi-value { font-size: 20px; }
   .takeaway p + p { font-size: 16px; }
-  .title-row { gap: 4px 12px; margin-bottom: 12px; }
+  .title-row { gap: 10px 12px; margin-bottom: 12px; }
   .title-row .results-title { flex-basis: 100%; }
   .title-row > span { margin-left: 0; }
   .title-row .edit-setup { margin-left: auto; }
@@ -245,7 +245,7 @@ button.action { justify-content: center; }
   .view-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .view-picker:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
   .tabs { gap: 18px; border-left: 1px solid var(--line); padding-inline: 12px; scroll-padding-inline: 12px; }
-  .tabs button { min-height: 44px; }
+  .view-nav .tabs button { min-height: 44px; }
 }
 .bridge .hint, .figures p { font-size: 15px; line-height: 1.5; }
 .tabs button { flex: none; border: 0; border-radius: 0; min-height: 36px; padding: 0; color: var(--text-2); background: none; font-size: 15px; }
