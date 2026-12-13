@@ -322,7 +322,7 @@ function* lossPanels() {
   }
 }
 
-test("a small bridge with a loss prints both totals and no label within 4 px of another or of another bar", () => {
+test("a small bridge with a loss prints both totals, and an effect only where it clears every other label and bar by 4 px", () => {
   for (const { at, bars, scale, width } of lossPanels()) assertLabelsFit(bars, smallBridge(bars, width, scale), at);
 });
 

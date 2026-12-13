@@ -1235,7 +1235,7 @@ async function fontRefit(browser, origin) {
   console.log(`ok  font refit: ${JSON.parse(loaded).length} small bridges fit their labels again once the font has loaded`);
 }
 
-/** A canvas has a width of its own, so without care it holds its panel open and the page scrolls sideways. */
+/** A canvas has a width of its own, so without care it stays wider than its narrowed panel and the page scrolls sideways. */
 async function smallBridgesShrink(browser) {
   for (const width of [390, 360, 728, 390]) {
     await browser.size(width, 900);
