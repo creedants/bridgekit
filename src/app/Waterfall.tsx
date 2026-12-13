@@ -413,6 +413,12 @@ export function BridgeChart(props: {
       if (slim) draw(slimLabels(chart, bars, canvasMeasure(theme.font, box.querySelector("canvas") ?? undefined)));
     };
     drawFitted();
+    // A fallback font has other widths, so the labels are fitted again in the page's own once it has loaded.
+    if (slim && document.fonts?.status === "loading") {
+      document.fonts.ready.then(() => {
+        if (!chart.isDisposed()) drawFitted();
+      });
+    }
 
     const select = (index: number) => {
       const key = bars[index]?.key;

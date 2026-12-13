@@ -1185,6 +1185,50 @@ async function headerClear(browser, origin) {
   await browser.size(1360, 1000);
 }
 
+/**
+ * A small bridge leaves out the labels its room cannot hold, and a fallback font has other widths than Instrument Sans.
+ * The font's file is held back while the grid draws, then let through. The labels must end as a grid drawn with the
+ * font already loaded has them. Runs in a browser that records nothing, because the recorder answers every held request.
+ */
+async function fontRefit(browser, origin) {
+  await browser.size(390, 900);
+  await browser.goto(`${origin}/app/?sample=1000`);
+  await browser.waitFor("!!document.querySelector('.split select') && !document.querySelector('.status').textContent");
+  await browser.send("Fetch.enable", { patterns: [{ urlPattern: "*instrument-sans*" }] });
+  // Each canvas keeps the labels of its last drawing, with the width each had when it was drawn.
+  await browser.evalJs(`(() => {
+    const { clearRect, fillText } = CanvasRenderingContext2D.prototype;
+    const drawn = new WeakMap();
+    CanvasRenderingContext2D.prototype.clearRect = function (...box) { drawn.set(this.canvas, []); return clearRect.apply(this, box); };
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...at) { if (text) drawn.get(this.canvas)?.push(text + " " + this.measureText(text).width.toFixed(2)); return fillText.call(this, text, ...at); };
+    window.smallLabels = () => JSON.stringify([...document.querySelectorAll(".panels canvas")].map((canvas) => drawn.get(canvas)));
+    for (const sheet of document.styleSheets) {
+      [...sheet.cssRules].forEach((rule, i) => {
+        if (!(rule instanceof CSSFontFaceRule) || !rule.cssText.includes("instrument-sans.woff2")) return;
+        sheet.deleteRule(i);
+        sheet.insertRule(rule.cssText.replace("instrument-sans.woff2", "instrument-sans.woff2?held"), i);
+      });
+    }
+  })()`);
+  const split = async () => {
+    await browser.evalJs("T.set(document.querySelector('.split select'), '')");
+    await browser.waitFor("!document.querySelector('.panels')");
+    await browser.evalJs("T.set(document.querySelector('.split select'), [...document.querySelectorAll('.split select option')].find((option) => option.value).value)");
+    await browser.waitFor("document.querySelectorAll('.panels canvas').length > 0 && JSON.parse(smallLabels()).every((labels) => labels?.length)");
+    return browser.evalJs("smallLabels()");
+  };
+  const fallback = await split();
+  if ((await browser.evalJs("document.fonts.status")) !== "loading") fail("font refit: the font was not held back while the small bridges were drawn");
+  await browser.send("Fetch.disable");
+  if (!(await browser.evalJs(FONT_LOADED))) fail("font refit: Instrument Sans did not load once it was let through");
+  await browser.evalJs(LAID_OUT);
+  const refitted = await browser.evalJs("smallLabels()");
+  const loaded = await split();
+  if (fallback === loaded) fail("font refit: the fallback font drew the same labels, so this proves nothing");
+  if (refitted !== loaded) fail(`font refit: the small bridges keep the labels fitted in the fallback font, such as ${JSON.parse(refitted)[0].join(", ")} where the loaded font gives ${JSON.parse(loaded)[0].join(", ")}`);
+  console.log(`ok  font refit: ${JSON.parse(loaded).length} small bridges fit their labels again once the font has loaded`);
+}
+
 async function drive(browser, origin, rows) {
   console.log(`browser: ${(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)).json()).Browser}`);
   await browser.size(1360, 1000);
@@ -3255,6 +3299,14 @@ try {
   if (!stamped.length) fail("Excel offline recovery: no stamped retry was recorded, so nothing proves a fresh address was read");
   console.log(`ok  Excel retry: ${stamped.length} of ${excelRequests.length} Excel chunk requests used a stamped address after a failure`);
   await crossPageRemembering(origin);
+  {
+    const fontBrowser = await open(SECOND_TAB_PORT, { chromium: CHROMIUM });
+    try {
+      await fontRefit(fontBrowser, origin);
+    } finally {
+      await fontBrowser.close();
+    }
+  }
   // The cut-body case loads the app through a forward proxy, so it runs on
   // its own unrecorded browser after the record closes: the judge would flag
   // the proxy origin as another host.
