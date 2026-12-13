@@ -1,0 +1,3 @@
+- Labels in the small bridges no longer overlap where a group made a loss.
+- The small bridges choose which labels to show again once the page's own font has loaded.
+- When the window gets a little narrower, the small bridges narrow with it and the page does not scroll sideways.
