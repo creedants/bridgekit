@@ -1229,6 +1229,17 @@ async function fontRefit(browser, origin) {
   console.log(`ok  font refit: ${JSON.parse(loaded).length} small bridges fit their labels again once the font has loaded`);
 }
 
+/** A canvas has a width of its own, so without care it holds its panel open and the page scrolls sideways. */
+async function smallBridgesShrink(browser) {
+  for (const width of [390, 360, 728, 390]) {
+    await browser.size(width, 900);
+    await browser.evalJs(LAID_OUT);
+    const at = JSON.parse(await browser.evalJs("JSON.stringify({ panel: document.querySelector('.panels .panel').clientWidth, chart: document.querySelector('.panels canvas').offsetWidth, page: document.documentElement.scrollWidth })"));
+    if (at.chart !== at.panel || at.page !== width) fail(`small bridges shrink: with the window brought to ${width} px, the chart, its panel and the page are ${JSON.stringify(at)}`);
+  }
+  console.log("ok  small bridges shrink: a small bridge follows its panel from 390 to 360, 728 and back to 390 px");
+}
+
 async function drive(browser, origin, rows) {
   console.log(`browser: ${(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)).json()).Browser}`);
   await browser.size(1360, 1000);
@@ -3300,11 +3311,12 @@ try {
   console.log(`ok  Excel retry: ${stamped.length} of ${excelRequests.length} Excel chunk requests used a stamped address after a failure`);
   await crossPageRemembering(origin);
   {
-    const fontBrowser = await open(SECOND_TAB_PORT, { chromium: CHROMIUM });
+    const smallBrowser = await open(SECOND_TAB_PORT, { chromium: CHROMIUM });
     try {
-      await fontRefit(fontBrowser, origin);
+      await fontRefit(smallBrowser, origin);
+      await smallBridgesShrink(smallBrowser);
     } finally {
-      await fontBrowser.close();
+      await smallBrowser.close();
     }
   }
   // The cut-body case loads the app through a forward proxy, so it runs on

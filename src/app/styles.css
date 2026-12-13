@@ -263,7 +263,7 @@ button.action { justify-content: center; }
 .split { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
 .panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px 24px; margin: 12px 0; }
 .panel { border-top: 1px solid var(--line-strong); padding-top: 8px; display: grid; gap: 4px; align-content: start; min-width: 0; }
-.panel .chart { height: 150px; }
+.panel .chart { height: 150px; min-width: 0; }
 .panel-title { font-size: 16px; font-weight: 600; text-align: left; min-height: 0; padding: 0; border: 0; background: none; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.panel-title { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 button.panel-title:hover:not(:disabled) { background: none; text-decoration-thickness: 2px; }
