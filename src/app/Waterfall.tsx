@@ -9,7 +9,7 @@ import type React from "react";
 import type { BridgeResult } from "../engine.ts";
 import { saveOnce } from "./files.ts";
 import { compact, roundedCompact, signedRoundedCompact } from "./format.ts";
-import { axisCaption, axisFloor, chartStack, steps, type Step, type ValueScale } from "./small-bridges.ts";
+import { axisCaption, axisFloor, chartStack, shownLabels, steps, type Box, type LabelledBar, type Step, type ValueScale } from "./small-bridges.ts";
 import type { RoundedBridge } from "../summary.ts";
 
 echarts.use([BarChart, GridComponent, TooltipComponent, LegacyGridContainLabel, CanvasRenderer]);
@@ -49,7 +49,21 @@ export type LabelPlan =
       height: number;
     };
 
-/** The height of one row: an 11 px line and its bar. */
+/** The text size in the chart, and in a chart too narrow for it across its columns. */
+const TEXT = 13;
+const NARROW_TEXT = 12;
+/** The text size in a small panel, which has a third of the room. */
+const SLIM_TEXT = 10;
+/** The width below which the column names take the smaller size. */
+const NARROW = 640;
+
+/** The widest a column gets, and the part of its slot left empty beside it, in percent. */
+const BAR_MAX = 88;
+const BAR_GAP = 34;
+/** The room between a small panel's column and the value label over it. */
+const LABEL_LIFT = 5;
+
+/** The height of one row: a line of text and its bar. */
 const ROW = 28;
 
 type Measure = (text: string, fontSize: number) => number;
@@ -94,8 +108,8 @@ export function labelPlan(
   widthPx: number,
   measure: Measure = estimate,
 ): LabelPlan {
-  const valueSize = 11;
-  const axisSize = widthPx < 560 ? 10 : 11;
+  const valueSize = TEXT;
+  const axisSize = widthPx < NARROW ? NARROW_TEXT : TEXT;
   const valueWidth = Math.max(0, ...values.map((value) => measure(value, valueSize)));
   // The value axis takes about the width of the widest value; the rest is shared by the bars.
   const slot = (widthPx - valueWidth - 20) / Math.max(labels.length, 1);
@@ -175,6 +189,8 @@ export function bridgeOption(input: {
   bars: Step[];
   plan: LabelPlan;
   slim?: boolean;
+  /** Which value labels a slim chart prints, one per bar. Absent prints them all. */
+  printed?: readonly boolean[];
   scale?: ValueScale;
   /** The chart box's width in CSS px. */
   width: number;
@@ -184,7 +200,7 @@ export function bridgeOption(input: {
   touch: () => boolean;
   selectable: () => boolean;
 }): EChartsCoreOption {
-  const { bars, plan, slim, scale, width, theme, priorSales, touch, selectable } = input;
+  const { bars, plan, slim, printed, scale, width, theme, priorSales, touch, selectable } = input;
   const colors = { total: theme.total, up: theme.up, down: theme.down };
   const stack = chartStack(bars);
   const rows = !slim && plan.layout === "rows" ? plan : null;
@@ -199,8 +215,8 @@ export function bridgeOption(input: {
     axisLabel: slim
       ? { show: false }
       : rows
-        ? { color: theme.text2, fontFamily: theme.font, fontSize: 11, interval: 0 }
-        : { color: theme.text2, fontSize: width < 560 ? 10 : 11, interval: 0, lineHeight: 14, rotate: 0 },
+        ? { color: theme.text2, fontFamily: theme.font, fontSize: TEXT, interval: 0 }
+        : { color: theme.text2, fontSize: width < NARROW ? NARROW_TEXT : TEXT, interval: 0, lineHeight: 16, rotate: 0 },
   };
   const valueAxis = {
     type: "value",
@@ -209,7 +225,7 @@ export function bridgeOption(input: {
     ...(rows ? { splitNumber: 3 } : {}),
     axisLabel: {
       color: theme.text3,
-      fontSize: slim ? 9 : 11,
+      fontSize: slim ? SLIM_TEXT : TEXT,
       ...(rows ? { hideOverlap: true } : {}),
       formatter: (v: number) => compact(v),
     },
@@ -226,8 +242,8 @@ export function bridgeOption(input: {
       axisPointer: { type: touch() ? "none" : "shadow" },
       backgroundColor: theme.bg,
       borderColor: theme.lineStrong,
-      borderRadius: 0,
-      textStyle: { color: theme.text, fontSize: 12 },
+      borderRadius: 3,
+      textStyle: { color: theme.text, fontSize: 14 },
       formatter: (params: { dataIndex: number }[]) => {
         const bar = bars[params[0].dataIndex];
         const amount = bar.value.toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -256,34 +272,76 @@ export function bridgeOption(input: {
         type: "bar",
         stack: "bridge",
         stackStrategy: stack.strategy,
-        barMaxWidth: 52,
-        // A small panel has no room to plan; its colliding labels are dropped, and its tooltip has every value.
-        labelLayout: slim ? { hideOverlap: true } : undefined,
+        barMaxWidth: BAR_MAX,
+        barCategoryGap: `${BAR_GAP}%`,
         cursor: selectable() ? "pointer" : "default",
         emphasis: { disabled: touch() },
         label: {
           show: true,
           position: rows ? "right" : "top",
-          ...(rows ? { distance: 4 } : {}),
+          ...(rows ? { distance: 4 } : slim ? { distance: LABEL_LIFT } : {}),
           color: theme.text,
-          fontSize: slim ? 9 : 11,
-          formatter: (p: { dataIndex: number }) => (slim ? valueText(bars[p.dataIndex]) : plan.values[p.dataIndex]),
+          fontSize: slim ? SLIM_TEXT : TEXT,
+          // A small panel leaves out a label with no room of its own; its tooltip has every value.
+          formatter: ({ dataIndex: i }: { dataIndex: number }) =>
+            !slim ? plan.values[i] : printed && !printed[i] ? "" : valueText(bars[i]),
         },
         data: bars.map((bar, index) => ({
           value: stack.extents[index],
-          itemStyle: { color: colors[bar.kind], borderRadius: bar.kind !== "total" ? 2 : rows ? [0, 2, 2, 0] : [2, 2, 0, 0] },
+          itemStyle: { color: colors[bar.kind] },
         })),
       },
     ],
   };
 }
 
-function canvasMeasure(font: string): Measure {
-  const context = document.createElement("canvas").getContext("2d");
+function drawnBox(element: Pick<echarts.graphic.Rect, "getBoundingRect" | "transform">): Box {
+  const box = element.getBoundingRect().clone();
+  if (element.transform) box.applyTransform(element.transform);
+  return { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
+}
+
+/** Only a label's width is measured here: the chart keeps the width it first measured, which can be a fallback font's. */
+export function drawnBars(chart: Pick<echarts.ECharts, "getZr">, bars: Step[], measure: Measure = estimate): LabelledBar[] {
+  return chart
+    .getZr()
+    .storage.getDisplayList(true, true)
+    .flatMap((element) => {
+      const label = element.getTextContent();
+      return label ? [{ bar: drawnBox(element), label: drawnBox(label) }] : [];
+    })
+    .sort((a, b) => a.bar.left - b.bar.left)
+    .map(({ bar, label }, index) => {
+      const middle = (label.left + label.right) / 2;
+      const half = measure(valueText(bars[index]), SLIM_TEXT) / 2;
+      return { kind: bars[index].kind, bar, label: { ...label, left: middle - half, right: middle + half } };
+    });
+}
+
+/** Draws every label, then leaves out the ones with no room where the chart put them. */
+export function drawFitted(
+  chart: Pick<echarts.ECharts, "getZr">,
+  bars: Step[],
+  draw: (printed?: boolean[]) => void,
+  measure: () => Measure = () => estimate,
+): void {
+  draw();
+  draw(shownLabels(drawnBars(chart, bars, measure())));
+}
+
+/**
+ * Text widths in `font`. A canvas outside the page misses the page's even-width digits, so a label that has
+ * to clear its neighbours is measured on the canvas it is drawn on.
+ */
+function canvasMeasure(font: string, canvas = document.createElement("canvas")): Measure {
+  const context = canvas.getContext("2d");
   if (!context) return estimate;
   return (text, fontSize) => {
+    context.save();
     context.font = `${fontSize}px ${font}`;
-    return context.measureText(text).width;
+    const { width } = context.measureText(text);
+    context.restore();
+    return width;
   };
 }
 
@@ -334,19 +392,31 @@ export function BridgeChart(props: {
     };
     box.addEventListener("pointerdown", onPointer);
 
-    chart.setOption(
-      bridgeOption({
-        bars,
-        plan,
-        slim,
-        scale,
-        width,
-        theme,
-        priorSales,
-        touch: () => touch,
-        selectable: () => Boolean(onSelect.current),
-      }),
-    );
+    const draw = (printed?: boolean[]) =>
+      chart.setOption(
+        bridgeOption({
+          bars,
+          plan,
+          slim,
+          printed,
+          scale,
+          width,
+          theme,
+          priorSales,
+          touch: () => touch,
+          selectable: () => Boolean(onSelect.current),
+        }),
+      );
+    const redraw = () => {
+      if (slim) drawFitted(chart, bars, draw, () => canvasMeasure(theme.font, box.querySelector("canvas") ?? undefined));
+      else draw();
+    };
+    redraw();
+    if (slim && document.fonts?.status === "loading") {
+      document.fonts.ready.then(() => {
+        if (!chart.isDisposed()) redraw();
+      });
+    }
 
     const select = (index: number) => {
       const key = bars[index]?.key;
@@ -390,11 +460,14 @@ export function BridgeChart(props: {
     document.addEventListener("touchstart", tapElsewhere, { passive: true });
 
     // A new width can need a new label plan, which this effect draws again; otherwise the chart only resizes.
-    const drawn = JSON.stringify([plan, width < 560]);
+    const drawn = JSON.stringify([plan, width < NARROW]);
     const observer = new ResizeObserver(() => {
       const now = box.clientWidth;
-      if (!slim && JSON.stringify([planAt(now), now < 560]) !== drawn) setRedraws((n) => n + 1);
-      else chart.resize();
+      if (!slim && JSON.stringify([planAt(now), now < NARROW]) !== drawn) setRedraws((n) => n + 1);
+      else {
+        chart.resize();
+        if (slim) redraw();
+      }
     });
     observer.observe(element.current);
     return () => {

@@ -20,12 +20,13 @@ const PUBLIC_PAGES = [
 ];
 
 /** The home page colors the tool also has. styles.css uses the tool's role names for them, never these. */
-const BRAND = ["--ink", "--paper", "--blue", "--lime", "--paper-text", "--paper-rule", "--paper-wash"];
-/** Every brand color, tint and shade of the two looks before this one. The chart's own colors, the error red and the first look's blue are in use, so they are not here. */
+const BRAND = ["--ink", "--paper", "--blue", "--lime", "--ink-text", "--ink-rule", "--ink-line", "--paper-text", "--paper-rule", "--paper-wash"];
+/** Brand colors, tints and shades of the looks before this one that are no longer in use, with their chart and error colors. */
 const OLD_PALETTE = [
   "#f4bf3a", "#42203d", "#6a4b64", "#e7d3e2", "#faf6f9", "#9c8196", "#7a5f73", "#33182f", "#f6edf4", "#f0e6ee", "#fff6e0",
   "#1f0d1c", "#2a1227", "#4a2444", "#a99a8c", "#dccfbf", "#ddd1c0", "#f7f2ea", "#fbf8f3", "#f6eef4", "#fbf7fa", "#e6c366",
   "#183b7a", "#eaf0fa", "#14181f", "#4a5360", "#dde1e6", "#c4cad3", "#f5f6f8", "#e6e9ed",
+  "#2a78d6", "#e34948", "#6b7480", "#a1211f", "#fdf0ef", "#f6fbd9", "#173a78", "#f1f4f0",
 ];
 
 /** The custom properties declared in every top-level `selector { ... }` block of a stylesheet. */
@@ -119,34 +120,33 @@ test("the favicon is the mark in the header, in the same blue", () => {
   }
 });
 
-test("the tool loads Instrument Sans from this site, as the home page does", () => {
-  const face = (css: string, file: string) => {
-    const block = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]).find((b) => /Instrument Sans/.test(b));
-    assert.ok(block, `${file} has no Instrument Sans @font-face`);
+test("the tool loads the site's two typefaces from this site, as the home page does", () => {
+  const face = (css: string, file: string, family: string) => {
+    const block = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]).find((b) => b.includes(family));
+    assert.ok(block, `${file} has no ${family} @font-face`);
     const field = (name: string) => new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(block)?.[1].replaceAll('"', "").trim();
     return { family: field("font-family"), src: field("src"), weight: field("font-weight"), style: field("font-style"), display: field("font-display") };
   };
-  const ours = face(TOKENS, "src/tokens.css");
-  assert.equal(ours.src, 'url(/fonts/instrument-sans.woff2) format(woff2)', "src/tokens.css loads Instrument Sans from somewhere other than /fonts/instrument-sans.woff2");
-  assert.deepEqual(ours, face(HOME, "src/site/home.css"), "src/tokens.css and src/site/home.css declare Instrument Sans differently: keep one font file cached across pages");
-  const preload = [...APP_PAGE.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).find((tag) => tag.includes('href="/fonts/instrument-sans.woff2"'));
-  assert.ok(preload, "app/index.html does not preload /fonts/instrument-sans.woff2");
-  assert.match(preload, /rel="preload"/, "app/index.html's font link is not rel=preload");
-  assert.match(preload, /as="font"/, "app/index.html's font preload has no as=font");
-  assert.match(preload, /\scrossorigin\b/, "app/index.html's font preload has no crossorigin, so the browser fetches the font twice");
+  for (const [family, path] of [["Instrument Sans", "/fonts/instrument-sans.woff2"], ["Newsreader", "/fonts/newsreader.woff2"]]) {
+    const ours = face(TOKENS, "src/tokens.css", family);
+    assert.equal(ours.src, `url(${path}) format(woff2)`, `src/tokens.css loads ${family} from somewhere other than ${path}`);
+    assert.deepEqual(ours, face(HOME, "src/site/home.css", family), `src/tokens.css and src/site/home.css declare ${family} differently: keep one font file cached across pages`);
+    const preload = [...APP_PAGE.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).find((tag) => tag.includes(`href="${path}"`));
+    assert.ok(preload, `app/index.html does not preload ${path}`);
+    assert.match(preload, /rel="preload"/, `app/index.html's link to ${path} is not rel=preload`);
+    assert.match(preload, /as="font"/, `app/index.html's preload of ${path} has no as=font`);
+    assert.match(preload, /\scrossorigin\b/, `app/index.html's preload of ${path} has no crossorigin, so the browser fetches the font twice`);
+  }
 });
 
 /** Writes each `rgb(r g b` or `rgba(r, g, b` as the hex the old palette is listed in. */
 const rgbAsHex = (css: string) =>
   css.replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g, (_, ...rgb) => "#" + rgb.slice(0, 3).map((part) => Number(part).toString(16).padStart(2, "0")).join(""));
 
-/** The shade behind the saved bridge dialog is still the old plum. Delete this when styles.css changes it. */
-const OLD_BACKDROP = "background: rgb(66 32 61 / 0.25)";
-
-test("nothing uses a colour of an old palette, apart from the saved bridge dialog's backdrop", () => {
-  const files = ["src/tokens.css", "src/app/styles.css", "src/app/report.ts", "src/site/home.css", "src/site/site.css", "public/favicon.svg", "app/index.html", ...PUBLIC_PAGES];
+test("nothing uses a colour of an old palette", () => {
+  const files = ["src/tokens.css", "src/app/styles.css", "src/app/App.tsx", "src/app/Waterfall.tsx", "src/app/report.ts", "src/site/home.css", "src/site/site.css", "public/favicon.svg", "app/index.html", ...PUBLIC_PAGES];
   for (const file of files) {
-    const text = rgbAsHex(read(file).toLowerCase().replace(OLD_BACKDROP, ""));
+    const text = rgbAsHex(read(file).toLowerCase());
     for (const old of OLD_PALETTE) assert.ok(!text.includes(old), `${file} still uses the old palette colour ${old}`);
     const name = /--(sun|plum|plum-2|blush|cream)\b/.exec(text);
     assert.equal(name, null, `${file} still names the old palette colour ${name?.[0]}`);

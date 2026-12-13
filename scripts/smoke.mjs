@@ -1063,6 +1063,189 @@ async function sampleLinkPaste(browser, origin) {
   }
 }
 
+/**
+ * A calculated bridge takes the full width, and nothing in the setup behind it
+ * takes focus. Edit setup brings it back with every list where it was.
+ */
+async function setupFold(browser, origin) {
+  await browser.goto(`${origin}/app/?sample=1000`);
+  await browser.waitFor("!!document.querySelector('.edit-setup') && !document.querySelector('.status').textContent");
+  const look = async () =>
+    JSON.parse(
+      await browser.evalJs(`(() => {
+        const controls = [...document.querySelectorAll("aside :is(a, button, input, select, summary)")];
+        const before = document.activeElement;
+        const reached = controls.filter((el) => { el.focus({ preventScroll: true }); return document.activeElement === el; }).length;
+        before?.focus({ preventScroll: true });
+        return JSON.stringify({
+          expanded: document.querySelector(".edit-setup")?.getAttribute("aria-expanded") ?? "none",
+          main: Math.round(document.querySelector("main").getBoundingClientRect().width),
+          page: document.documentElement.clientWidth,
+          controls: controls.length,
+          reached,
+          focus: before?.matches(".results-title") ? "title" : before === document.querySelector("aside select") ? "first" : before?.tagName ?? "",
+          scrolled: document.querySelector(".values")?.scrollTop ?? -1,
+        });
+      })()`),
+    );
+  const first = await look();
+  if (first.expanded !== "false" || first.main !== first.page || first.reached !== 0 || first.controls === 0 || first.focus !== "title") {
+    fail(`setup fold: after Calculate the page reads ${JSON.stringify(first)}`);
+  }
+  await browser.evalJs("document.querySelector('.edit-setup').click()");
+  const open = await look();
+  if (open.expanded !== "true" || open.main >= open.page || open.reached === 0 || open.focus !== "first") {
+    fail(`setup fold: after Edit setup the page reads ${JSON.stringify(open)}`);
+  }
+  await browser.evalJs(`T.set(document.querySelector('select[aria-label="Add filter"]'), 'customer')`);
+  await browser.waitFor("document.querySelectorAll('.values input').length > 20");
+  await browser.evalJs("document.querySelector('.values').scrollTop = 120");
+  if ((await look()).expanded !== "none") fail("setup fold: a changed setup can be folded away");
+  await browser.waitFor("!document.querySelector('button.primary').disabled");
+  await browser.evalJs("T.btn('Calculate bridge').click()");
+  await browser.waitFor("document.querySelector('.edit-setup')?.getAttribute('aria-expanded') === 'false'");
+  await browser.evalJs("document.querySelector('.edit-setup').click()");
+  const again = await look();
+  if (again.scrolled !== 120) fail(`setup fold: the filter's list was left at 120 px and came back at ${again.scrolled}`);
+  console.log("ok  setup fold: a bridge takes the full width with the setup out of reach, and Edit setup brings it back as it was");
+}
+
+/** Two frames on, the page has been laid out again and whatever watches a size has been told. */
+const LAID_OUT = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))";
+
+const EVERY_TABLE_FILLED = "(() => { const tables = [...document.querySelectorAll('[role=tabpanel] table')]; return tables.length > 0 && tables.every((table) => table.querySelector('tbody td.num')); })()";
+
+/**
+ * A tab's panel is short until its figures load, which pulls the page up for a moment. On a phone with enlarged text
+ * the browser puts the page back once the first tabs have loaded, unless the tool scrolls while the page is short.
+ */
+async function placeKept(browser) {
+  await browser.evalJs("document.querySelector('[role=tab]').focus()");
+  for (const label of ["Movers", "Accounts", "Price changes", "Price gaps"]) {
+    await browser.evalJs("document.querySelector('.tabs').scrollIntoView({ block: 'center' })");
+    await browser.sleep(200);
+    const before = await browser.evalJs("scrollY");
+    // A real key press would make the tool ask before the next page opens, and nothing here answers.
+    await browser.evalJs("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
+    await browser.waitFor(EVERY_TABLE_FILLED);
+    await browser.evalJs(LAID_OUT);
+    const [tab, after] = JSON.parse(await browser.evalJs("JSON.stringify([document.querySelector('[role=tab][aria-selected=true]').textContent, scrollY])"));
+    if (tab !== label || Math.abs(after - before) > 1) fail(`place kept: Right Arrow opened ${tab}, expected ${label}, and moved the page from ${before} to ${after}`);
+  }
+  console.log("ok  place kept: on a phone with enlarged text the page is back in place once each of four tabs has loaded");
+}
+
+/**
+ * The header stays in view, and wraps on a phone, beside a wide title or at enlarged text. What a calculation
+ * or Edit setup brings to the top has to land wholly below it, focus ring included, at whatever height it has.
+ */
+async function headerClear(browser, origin) {
+  const sizes = [[728, 1], [390, 1], [390, 2]];
+  const told = [];
+  for (const [width, text] of sizes) {
+    await browser.size(width, 900);
+    await browser.goto(`${origin}/app/?sample=1000`);
+    const ready = "!!document.querySelector('.edit-setup') && !document.querySelector('.status').textContent";
+    await browser.waitFor(ready);
+    if (text !== 1) {
+      // Every text size in the style sheets, so a result drawn later is enlarged as well.
+      await browser.evalJs(`(() => {
+        const enlarge = (rules) => {
+          for (const rule of rules) {
+            if (rule.cssRules) enlarge(rule.cssRules);
+            const size = rule.style?.getPropertyValue("font-size");
+            if (size) rule.style.setProperty("font-size", size.replace(/([\\d.]+)px/g, (_, px) => px * ${text} + "px"), rule.style.getPropertyPriority("font-size"));
+          }
+        };
+        for (const sheet of document.styleSheets) enlarge(sheet.cssRules);
+      })()`);
+      await browser.evalJs(LAID_OUT);
+    }
+    const clear = async (what, selector) => {
+      const at = JSON.parse(
+        await browser.evalJs(`(() => {
+          const el = document.querySelector(${JSON.stringify(selector)});
+          // The focus ring is 3px wide and up to 3px out.
+          const box = el.getBoundingClientRect();
+          return JSON.stringify({ focus: document.activeElement === el, gap: box.top - 6 - document.querySelector(".topbar").getBoundingClientRect().bottom, below: box.bottom + 6 - innerHeight });
+        })()`),
+      );
+      if (!at.focus || at.gap < 0 || at.below > 0) {
+        fail(`header clear: at ${width} px and ${text * 100}% text, ${what} leaves its target at ${JSON.stringify(at)}`);
+      }
+      told.push(at.gap);
+    };
+    await browser.evalJs("document.querySelector('.edit-setup').click()");
+    await clear("Edit setup", "aside select");
+    await browser.evalJs("window.smokeTitle = document.querySelector('.results-title'); scrollTo(0, 0); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))");
+    await browser.waitFor(`document.querySelector('.results-title') !== window.smokeTitle && document.activeElement === document.querySelector('.results-title') && ${ready}`);
+    await clear("Ctrl+Enter", ".results-title");
+    if (text !== 1) await placeKept(browser);
+  }
+  console.log(`ok  header clear: ${told.length} targets land at least ${Math.min(...told).toFixed(1)} px below the header at normal and enlarged text`);
+  await browser.size(1360, 1000);
+}
+
+async function smallBridges(origin) {
+  const browser = await open(SECOND_TAB_PORT, { chromium: CHROMIUM });
+  try {
+    await fontRefit(browser, origin);
+    await smallBridgesShrink(browser);
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Its browser keeps no record: the recorder lets every held request go on. */
+async function fontRefit(browser, origin) {
+  await browser.size(390, 900);
+  await browser.goto(`${origin}/app/?sample=1000`);
+  await browser.waitFor("!!document.querySelector('.split select') && !document.querySelector('.status').textContent");
+  await browser.send("Fetch.enable", { patterns: [{ urlPattern: "*instrument-sans*" }] });
+  await browser.evalJs(`(() => {
+    const { clearRect, fillText } = CanvasRenderingContext2D.prototype;
+    const drawn = new WeakMap();
+    CanvasRenderingContext2D.prototype.clearRect = function (...box) { drawn.set(this.canvas, []); return clearRect.apply(this, box); };
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...at) { if (text) drawn.get(this.canvas)?.push(text + " " + this.measureText(text).width.toFixed(2)); return fillText.call(this, text, ...at); };
+    window.smallLabels = () => JSON.stringify([...document.querySelectorAll(".panels canvas")].map((canvas) => drawn.get(canvas)));
+    for (const sheet of document.styleSheets) {
+      [...sheet.cssRules].forEach((rule, i) => {
+        if (!(rule instanceof CSSFontFaceRule) || !rule.cssText.includes("instrument-sans.woff2")) return;
+        sheet.deleteRule(i);
+        sheet.insertRule(rule.cssText.replace("instrument-sans.woff2", "instrument-sans.woff2?held"), i);
+      });
+    }
+  })()`);
+  const split = async () => {
+    await browser.evalJs("T.set(document.querySelector('.split select'), '')");
+    await browser.waitFor("!document.querySelector('.panels')");
+    await browser.evalJs("T.set(document.querySelector('.split select'), [...document.querySelectorAll('.split select option')].find((option) => option.value).value)");
+    await browser.waitFor("document.querySelectorAll('.panels canvas').length > 0 && JSON.parse(smallLabels()).every((labels) => labels?.length)");
+    return browser.evalJs("smallLabels()");
+  };
+  const fallback = await split();
+  if ((await browser.evalJs("document.fonts.status")) !== "loading") fail("font refit: the font was not held back while the small bridges were drawn");
+  await browser.send("Fetch.disable");
+  if (!(await browser.evalJs(FONT_LOADED))) fail("font refit: Instrument Sans did not load once it was let through");
+  await browser.evalJs(LAID_OUT);
+  const refitted = await browser.evalJs("smallLabels()");
+  const loaded = await split();
+  if (fallback === loaded) fail("font refit: the fallback font drew the same labels, so this proves nothing");
+  if (refitted !== loaded) fail(`font refit: the small bridges keep the labels fitted in the fallback font, such as ${JSON.parse(refitted)[0].join(", ")} where the loaded font gives ${JSON.parse(loaded)[0].join(", ")}`);
+  console.log(`ok  font refit: ${JSON.parse(loaded).length} small bridges fit their labels again once the font has loaded`);
+}
+
+/** A canvas has a width of its own, so without care it stays wider than its narrowed panel and the page scrolls sideways. */
+async function smallBridgesShrink(browser) {
+  for (const width of [390, 360, 728, 390]) {
+    await browser.size(width, 900);
+    await browser.evalJs(LAID_OUT);
+    const at = JSON.parse(await browser.evalJs("JSON.stringify({ panel: document.querySelector('.panels .panel').clientWidth, chart: document.querySelector('.panels canvas').offsetWidth, page: document.documentElement.scrollWidth })"));
+    if (at.chart !== at.panel || at.page !== width) fail(`small bridges shrink: with the window brought to ${width} px, the chart, its panel and the page are ${JSON.stringify(at)}`);
+  }
+  console.log("ok  small bridges shrink: a small bridge follows its panel from 390 to 360, 728 and back to 390 px");
+}
+
 async function drive(browser, origin, rows) {
   console.log(`browser: ${(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)).json()).Browser}`);
   await browser.size(1360, 1000);
@@ -1109,7 +1292,7 @@ async function drive(browser, origin, rows) {
   await browser.waitFor("!!document.querySelector('.kpis')", 600).catch((error) => fail(`the sample at ${sample} did not load and calculate within 150 s (${error.message})`));
   console.log(`sample loaded and calculated in ${Date.now() - started} ms`);
 
-  const bridgeRowsJs = "JSON.stringify([...document.querySelectorAll('.bridge table')[0].rows].slice(1).map((row) => ({ label: (row.cells[0] ? row.cells[0].innerText : '').trim(), amount: row.cells[1] ? row.cells[1].innerText : '' })))";
+  const bridgeRowsJs = "JSON.stringify([...document.querySelectorAll('.bridge table')[0].rows].slice(1).filter((row) => !row.matches('.why-row')).map((row) => ({ label: (row.cells[0] ? row.cells[0].innerText : '').trim(), amount: row.cells[1] ? row.cells[1].innerText : '' })))";
   const bridgeTotals = async (step) => {
     const rows = JSON.parse(await browser.evalJs(bridgeRowsJs));
     const amounts = rows.map((row) => parseBridgeAmount(row.amount, `${step}: ${row.label || "row"}`));
@@ -1612,6 +1795,8 @@ async function drive(browser, origin, rows) {
     console.log("ok  pasted cells: tab-separated text through the paste path gives the same totals");
     await pendingPaste(browser, origin);
     await sampleLinkPaste(browser, origin);
+    await setupFold(browser, origin);
+    await headerClear(browser, origin);
 
     await setDataFile(fixtures.formattedPath);
     await addAttribute("product");
@@ -2818,7 +3003,9 @@ const HOME = { path: "/", ready: "!!document.querySelector('.stage .water.full .
  * @typedef {object} Picture
  * @property {string} name  File stem in public/img.
  * @property {Page} page  Loaded once for a run of consecutive pictures of the same page.
- * @property {readonly [number, number]} size  Viewport, device scale 1.
+ * @property {readonly [number, number]} size  Viewport.
+ * @property {string} [crop]  Selector of the parts to show. The picture is the box around them with a small margin, at device scale 2. Without it the picture is the viewport at scale 1.
+ * @property {boolean} [bleed]  Leaves out the crop's margin, so a crop of a table's first columns shows no edge of the next one.
  * @property {(browser: Awaited<ReturnType<typeof open>>) => Promise<void>} show  Brings the loaded page to what this picture shows. Fails on a wrong state.
  * @property {number | null} avifBytes  null: PNG only. Otherwise also writes <name>.avif, which must stay under this size.
  */
@@ -2828,14 +3015,6 @@ const tab = (label, ready) => async (browser) => {
   await browser.evalJs(`T.tab(${JSON.stringify(label)})`);
   await browser.waitFor(ready, 240);
 };
-
-/** The movers tab with its first row opened, so the table shows the finish level. @type {Picture["show"]} */
-async function openFirstMover(browser) {
-  await browser.evalJs(`T.tab("Movers")`);
-  await browser.waitFor("document.querySelectorAll('.dense tbody tr.clickable').length > 0", 240);
-  await browser.evalJs("document.querySelector('.dense tbody tr.clickable').click()");
-  await browser.waitFor("document.querySelector('.dense thead th')?.textContent.trim() === 'finish'", 240);
-}
 
 /** The words of the home page the social card keeps. Beyond the chart's own labels, these are the only words it shows. */
 const CARD_WORDS = ["PVM Bridge", "See why sales moved.", "Sample sales · 2025 to 2026", "+12,541,278", "(+21.7%)"];
@@ -2854,6 +3033,7 @@ const CARD_CSS = `
   .stage .wrap { display: grid; grid-template-columns: 1fr auto; align-items: end; }
   .stage section { display: contents; }
   .intro, .controls { margin: 0; padding: 30px 0 38px; border: 0; }
+  .controls { container-type: normal; }
   h1 { font-size: 66px; }
   .summary { gap: 4px; text-align: right; }
   .summary span { font-size: 20px; }
@@ -2904,31 +3084,54 @@ async function markAlone(browser) {
   })()`);
 }
 
-const GUIDE = /** @type {const} */ ([1280, 860]);
+/** Narrow enough that a crop stays readable in the Guide's column, and tall enough to hold it without scrolling. */
+const GUIDE = /** @type {const} */ ([860, 2000]);
+/** The Guide shows these below 720px, where a wide crop's 14px words would come out far smaller, under 6px on a 390px phone. */
+const PHONE = /** @type {const} */ ({ size: [360, 2400], bleed: true });
 /**
  * The pictures of the tool this mode makes, then the social card and the logo made from the home page, in the order they
- * are taken: opening a mover changes the app's state, and the logo is what is left of the card's page.
+ * are taken: the logo is what is left of the card's page. A wide picture of a later tab starts at the tabs, so it shows which one to open.
  * Each AVIF budget is its first size plus about 5%. og-bridge's limit lives in test/sitemap.test.ts.
  * @type {readonly Picture[]}
  */
 const PICTURES = [
-  { name: "g-bridge", page: APP, size: GUIDE, avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
-  { name: "g-movers", page: APP, size: GUIDE, avifBytes: 40_000, show: openFirstMover },
-  { name: "g-price", page: APP, size: GUIDE, avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
-  { name: "g-setup", page: APP, size: GUIDE, avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('table.narrow-wide tbody tr')") },
+  { name: "g-bridge", page: APP, size: GUIDE, crop: ".bridge .figures", avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
+  { name: "g-price", page: APP, size: GUIDE, crop: ".tabs, [role='tabpanel'] .kpis, .distribution, .distribution + .hint", avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
+  { name: "g-setup", page: APP, size: GUIDE, crop: ".tabs, .narrow-wide, .narrow-wide + .hint", avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
+  { name: "g-bridge-phone", page: APP, ...PHONE, crop: ".steps thead, .steps .chosen, .steps .why-row", avifBytes: 17_700, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
+  { name: "g-price-phone", page: APP, ...PHONE, size: [428, 2400], crop: ".distribution tr > :nth-child(-n+3)", avifBytes: 12_200, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
+  { name: "g-setup-phone", page: APP, ...PHONE, crop: ".narrow-wide tr > :nth-child(-n+3)", avifBytes: 12_200, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
   { name: "og-bridge", page: HOME, size: [1200, 630], avifBytes: null, show: homeAsCard },
   { name: "logo-512", page: HOME, size: [512, 512], avifBytes: null, show: markAlone },
 ];
 
+/** Sets the viewport of a picture and the device scale it is taken at. */
+const sizeFor = (browser, { size: [width, height], crop }) =>
+  browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: crop ? 2 : 1, mobile: false });
+
+/** The box around everything `crop` matches, with a margin unless it bleeds. Fails when it does not fit the viewport. */
+async function cropBox(browser, { name, crop, bleed = false }) {
+  const [above, around] = bleed ? [0, 0] : [8, 16];
+  const box = await browser.evalJs(`(() => {
+    const parts = [...document.querySelectorAll(${JSON.stringify(crop)})].map((part) => part.getBoundingClientRect());
+    const edge = (side, pick) => Math.round(pick(...parts.map((part) => part[side])));
+    const x = edge("left", Math.min) - ${around}, y = edge("top", Math.min) - ${above};
+    const right = edge("right", Math.max) + ${around}, bottom = edge("bottom", Math.max) + ${around};
+    return { x, y, width: right - x, height: bottom - y, fits: x >= 0 && y >= 0 && right <= innerWidth && bottom <= innerHeight };
+  })()`);
+  if (!box.fits) fail(`gallery: ${name} does not fit its viewport: ${JSON.stringify(box)}. No image was changed.`);
+  return { x: box.x, y: box.y, width: box.width, height: box.height, scale: 1 };
+}
+
 /**
- * Screenshots the viewport until two shots in a row are byte-equal, then returns those bytes. A still page repeats
+ * Screenshots the viewport, or `clip` of it, until two shots in a row are byte-equal, then returns those bytes. A still page repeats
  * at once, while an animation, a late font or a redraw shows up as a difference.
  * @returns {Promise<Buffer>}
  */
-async function stillShot(browser, name) {
+async function stillShot(browser, name, clip) {
   let last = null;
   for (let shots = 0; shots < 24; shots++) {
-    const now = Buffer.from((await browser.send("Page.captureScreenshot", { format: "png" })).data, "base64");
+    const now = Buffer.from((await browser.send("Page.captureScreenshot", { format: "png", clip })).data, "base64");
     if (last?.equals(now)) return now;
     last = now;
     await browser.sleep(250);
@@ -2959,9 +3162,10 @@ function publish(staged, qualities) {
     if (!same) writeFileSync(target, bytes);
     return `${bytes.length.toLocaleString("en-US").padStart(7)} ${same ? "unchanged" : "changed  "}`;
   };
-  for (const { name, size, avifBytes } of PICTURES) {
+  for (const { name, avifBytes } of PICTURES) {
     const avif = avifBytes ? `   avif ${put(`${name}.avif`)}   (quality ${qualities.get(name)}, budget ${avifBytes.toLocaleString("en-US")})` : "";
-    console.log(`gallery: ${name.padEnd(9)}  ${size.join("x")}  png ${put(`${name}.png`)}${avif}`);
+    const { width, height } = pngSize(readFileSync(join(staged, `${name}.png`), "base64"), name);
+    console.log(`gallery: ${name.padEnd(14)}  ${`${width}x${height}`.padEnd(9)}  png ${put(`${name}.png`)}${avif}`);
   }
 }
 
@@ -2978,7 +3182,7 @@ async function captureGallery(origin) {
       console.log(`gallery: rendered with ${await browser.evalJs("navigator.userAgent.match(/\\w*Chrome\\/[\\d.]+/)?.[0] ?? navigator.userAgent")}`);
       let page = null;
       for (const picture of PICTURES) {
-        await browser.size(...picture.size);
+        await sizeFor(browser, picture);
         if (picture.page !== page) {
           await browser.goto(origin + picture.page.path);
           await browser.waitFor(FONT_LOADED, 40);
@@ -2988,7 +3192,7 @@ async function captureGallery(origin) {
         await picture.show(browser);
         const error = await browser.evalJs("T.err()");
         if (error) fail(`gallery: ${picture.name} shows ${JSON.stringify(error)}. No image was changed.`);
-        writeFileSync(join(staged, `${picture.name}.png`), await stillShot(browser, picture.name));
+        writeFileSync(join(staged, `${picture.name}.png`), await stillShot(browser, picture.name, picture.crop && (await cropBox(browser, picture))));
         if (picture.avifBytes) qualities.set(picture.name, encodeAvif(staged, picture.name, picture.avifBytes));
       }
     } finally {
@@ -3112,6 +3316,7 @@ try {
   if (!stamped.length) fail("Excel offline recovery: no stamped retry was recorded, so nothing proves a fresh address was read");
   console.log(`ok  Excel retry: ${stamped.length} of ${excelRequests.length} Excel chunk requests used a stamped address after a failure`);
   await crossPageRemembering(origin);
+  await smallBridges(origin);
   // The cut-body case loads the app through a forward proxy, so it runs on
   // its own unrecorded browser after the record closes: the judge would flag
   // the proxy origin as another host.

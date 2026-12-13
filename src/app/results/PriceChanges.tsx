@@ -42,38 +42,40 @@ export function PriceChanges(props: { run: Run; query: () => Promise<Query> }) {
         <Kpi label={t.priceFlat} value={percent(moved(4, 5))} note="within 0.5%" />
         <Kpi label={t.priceDown} value={percent(moved(0, 4))} note="down more than 0.5%" />
       </div>
-      <table className="dense distribution">
-        <thead>
-          <tr>
-            <th>{t.bandsChange}</th>
-            <th>{t.matchedShare}</th>
-            <th className="num">Share</th>
-            <th className="num">{t.current}</th>
-            <th className="num">{t.priceEffectHead}</th>
-            <th className="num">Configurations</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.buckets.map((b, i) => (
-            <tr key={b.label}>
-              <td>{b.label}</td>
-              <td className="bar-cell">
-                <span
-                  className="bar"
-                  style={{
-                    width: `${(b.share / widest) * 100}%`,
-                    background: i < 4 ? "var(--down)" : i === 4 ? "var(--total)" : "var(--up)",
-                  }}
-                />
-              </td>
-              <td className="num">{percent(b.share)}</td>
-              <td className="num">{whole(b.sales)}</td>
-              <td className="num">{signedWhole(b.priceEffect)}</td>
-              <td className="num">{whole(b.cells)}</td>
+      <div className="scroll whole distribution">
+        <table className="dense">
+          <thead>
+            <tr>
+              <th>{t.bandsChange}</th>
+              <th>{t.matchedShare}</th>
+              <th className="num">Share</th>
+              <th className="num">{t.current}</th>
+              <th className="num">{t.priceEffectHead}</th>
+              <th className="num">Configurations</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.buckets.map((b, i) => (
+              <tr key={b.label}>
+                <td>{b.label}</td>
+                <td className="bar-cell">
+                  <span
+                    className="bar"
+                    style={{
+                      width: `${(b.share / widest) * 100}%`,
+                      background: i < 4 ? "var(--down)" : i === 4 ? "var(--line-strong)" : "var(--up)",
+                    }}
+                  />
+                </td>
+                <td className="num">{percent(b.share)}</td>
+                <td className="num">{whole(b.sales)}</td>
+                <td className="num">{signedWhole(b.priceEffect)}</td>
+                <td className="num">{whole(b.cells)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="hint">
         {placementNote(t.measure.toLowerCase())}{" "}
         {t.bandsNote}{" "}

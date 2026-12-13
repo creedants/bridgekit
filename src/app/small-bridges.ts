@@ -273,6 +273,40 @@ export function chartStack(bars: Step[]): ChartStack {
   };
 }
 
+/** A drawn rectangle in CSS px, from the chart's top left corner. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** One bar of a small bridge and the value label over it, where the chart draws them. */
+export interface LabelledBar {
+  kind: Step["kind"];
+  bar: Box;
+  label: Box;
+}
+
+/** The least room between a small bridge's value label and any other label or bar. */
+const LABEL_ROOM = 4;
+
+/**
+ * Which value labels a small bridge prints. Both period totals always are. An effect's label is, from left to
+ * right, only when it keeps its room to every label already printed and to every bar but its own.
+ */
+export function shownLabels(drawn: readonly LabelledBar[]): boolean[] {
+  const apart = (a: Box, b: Box) =>
+    Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom) >= LABEL_ROOM;
+  const kept = drawn.filter((item) => item.kind === "total").map((item) => item.label);
+  return drawn.map((item) => {
+    if (item.kind === "total") return true;
+    const fits = kept.every((label) => apart(item.label, label)) && drawn.every((other) => other === item || apart(item.label, other.bar));
+    if (fits) kept.push(item.label);
+    return fits;
+  });
+}
+
 /** What the grid does for the column the user has chosen. */
 export type GridAction = "clear" | "keep" | "calculate";
 

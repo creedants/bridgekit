@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { amountsNote, dataCheck, periodMoney, runBridge, type BridgeConfig, type Query } from "../engine.ts";
 import { summarize } from "../summary.ts";
 import { resolveSample, type Sample } from "../synth.ts";
@@ -47,6 +47,7 @@ import {
   type Phase,
   type Setup,
 } from "./setup.ts";
+import { foldSetup } from "./setupFold.ts";
 import { agree, SetupPanel } from "./SetupPanel.tsx";
 
 // Pro workspaces exist only in builds with VITE_WORKSPACES=1; elsewhere the code is left out.
@@ -329,6 +330,25 @@ function useEngine(): EngineState {
   return useSyncExternalStore(watchEngine, () => engine);
 }
 
+/** The room kept between the header and what is scrolled or focused below it. */
+const HEADER_ROOM = 16;
+
+/**
+ * Keeps `--clear-top` at the header's height and HEADER_ROOM more. The header grows when its buttons or its words
+ * wrap. Without ResizeObserver the stylesheet's value stays.
+ */
+function keepClearOf(header: HTMLElement | null): (() => void) | undefined {
+  const page = header?.parentElement;
+  if (!header || !page || typeof ResizeObserver === "undefined") return;
+  const measure = () => {
+    page.style.setProperty("--clear-top", `${Math.ceil(header.getBoundingClientRect().height) + HEADER_ROOM}px`);
+  };
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(header, { box: "border-box" });
+  return () => observer.disconnect();
+}
+
 type TaskKind = "periods" | "calc" | "export" | "import";
 
 const SETUP_FILE = "pvm-bridge-setup.json";
@@ -398,6 +418,8 @@ export function App() {
   const scrollAfterRun = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => keepClearOf(topbarRef.current), []);
   // Clear data reloads on purpose, so it must not ask whether to leave.
   const leaving = useRef(false);
 
@@ -618,59 +640,82 @@ export function App() {
   const ready = gate.ready;
   const canCalculate = ready && !busy && periodsCurrent;
 
+  const [setupFold, dispatchFold] = useReducer(foldSetup, "required");
+  const folded = setupFold === "folded";
+  const setupId = useId();
+  const setupRef = useRef<HTMLElement>(null);
+  const toggled = useRef(false);
+  // Before paint, so a setup that no longer gives the result is never folded on screen.
+  useLayoutEffect(() => {
+    dispatchFold({ type: "standing", current: fresh !== null });
+  }, [run?.id, fresh !== null]);
+  useEffect(() => {
+    if (!toggled.current) return;
+    toggled.current = false;
+    if (!folded) setupRef.current?.querySelector("select")?.focus();
+    // On a phone the setup sat above the button, so folding it moves the button up the page.
+    else resultsRef.current?.querySelector(".edit-setup")?.scrollIntoView({ block: "nearest" });
+  }, [folded]);
+  const toggleSetup = () => {
+    toggled.current = true;
+    dispatchFold({ type: "toggle" });
+  };
+
   /** `sampleLoad` names the sample load whose first bridge this is. */
-  const calculate = (periods: Periods, sampleLoad?: number): Promise<boolean> =>
-    periods === "unknown"
-      ? Promise.resolve(false)
-      : task("calc", "Calculating…", async () => {
-          if (!setup) return;
-          try {
-            const [q] = await Promise.all([query(), resultsChunk.load()]);
-            const config: BridgeConfig = {
-              table: VIEW,
-              periodColumn: PERIOD,
-              prior,
-              current,
-              unitsColumn: setup.unitsColumn,
-              salesColumn: setup.salesColumn,
-              grossColumn: setup.grossColumn || undefined,
-              costColumn: setup.costColumn || undefined,
-              levels: setup.levels,
-              newAndDiscontinued: setup.newAndDiscontinued ?? "difference",
-            };
-            const start = performance.now();
-            const result = await runBridge(q, config);
-            const ms = performance.now() - start;
-            // Read now: a later calculation on another tab replaces the cells this note looks at.
-            const amounts = await amountsNote(q);
-            const check = await dataCheck(q, config);
-            const tieOut = await periodMoney(q, config, { table: FILE_VIEW, periodColumn: PERIOD });
-            const id = Date.now();
-            setRun({
-              config,
-              result,
-              check,
-              tieOut,
-              ms,
-              periods: [...periods.values],
-              textColumns: columns.filter((c) => !/INT|DOUBLE|DECIMAL|FLOAT|REAL|DATE|TIMESTAMP/i.test(c.type)).map((c) => c.name),
-              description: describeSetup(setup, prior, current, source),
-              setup,
-              source,
-              sample: fromSample,
-              formulaBlanks,
-              amounts,
-              id,
-              signature,
-            });
-            setAnnounced(id);
-            if (sampleLoad !== undefined) dispatch({ type: "ran", load: sampleLoad });
-          } finally {
-            scrollAfterRun.current = true;
-          }
-          if (writesSetup.current) saveSetup(columns, setup);
-          setNotice("");
+  const calculate = async (periods: Periods, sampleLoad?: number): Promise<boolean> => {
+    const ran = periods !== "unknown" && await task("calc", "Calculating…", async () => {
+      if (!setup) return;
+      try {
+        const [q] = await Promise.all([query(), resultsChunk.load()]);
+        const config: BridgeConfig = {
+          table: VIEW,
+          periodColumn: PERIOD,
+          prior,
+          current,
+          unitsColumn: setup.unitsColumn,
+          salesColumn: setup.salesColumn,
+          grossColumn: setup.grossColumn || undefined,
+          costColumn: setup.costColumn || undefined,
+          levels: setup.levels,
+          newAndDiscontinued: setup.newAndDiscontinued ?? "difference",
+        };
+        const start = performance.now();
+        const result = await runBridge(q, config);
+        const ms = performance.now() - start;
+        // Read now: a later calculation on another tab replaces the cells this note looks at.
+        const amounts = await amountsNote(q);
+        const check = await dataCheck(q, config);
+        const tieOut = await periodMoney(q, config, { table: FILE_VIEW, periodColumn: PERIOD });
+        const id = Date.now();
+        setRun({
+          config,
+          result,
+          check,
+          tieOut,
+          ms,
+          periods: [...periods.values],
+          textColumns: columns.filter((c) => !/INT|DOUBLE|DECIMAL|FLOAT|REAL|DATE|TIMESTAMP/i.test(c.type)).map((c) => c.name),
+          description: describeSetup(setup, prior, current, source),
+          setup,
+          source,
+          sample: fromSample,
+          formulaBlanks,
+          amounts,
+          id,
+          signature,
         });
+        dispatchFold({ type: "calculated" });
+        setAnnounced(id);
+        if (sampleLoad !== undefined) dispatch({ type: "ran", load: sampleLoad });
+      } finally {
+        scrollAfterRun.current = true;
+      }
+      if (writesSetup.current) saveSetup(columns, setup);
+      setNotice("");
+    });
+    if (!ran) dispatchFold({ type: "failed" });
+    return ran;
+  };
 
   // After a calculation, bring its result or its error into view and hand it focus.
   useEffect(() => {
@@ -678,8 +723,7 @@ export function App() {
     const target = banner ? errorRef.current : resultsRef.current?.querySelector<HTMLElement>(".results-title");
     if (!target) return;
     scrollAfterRun.current = false;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    target.scrollIntoView({ block: "start" });
     target.focus({ preventScroll: true });
   }, [run?.id, banner, phase]);
 
@@ -810,8 +854,11 @@ export function App() {
       setSetup(restoredSetup(parsed));
     });
 
+  // One on the page at a time: beside the example on the start screen, in the header on every other.
+  const shown = mainView(phase, engineState);
+  const starting = shown.kind !== "loading" && (shown.kind === "start" || !setup);
   const filePicker = (
-    <label className="button">
+    <label className={starting ? "button primary" : "button"}>
       Choose file
       <input
         type="file"
@@ -826,7 +873,6 @@ export function App() {
   );
 
   const Results = useResultsView(resultsChunk);
-  const shown = mainView(phase, engineState);
   const status = statusLine(
     phase.kind === "reading" ? phase.label : null,
     [...tasks.values()].map((running) => running.label),
@@ -845,9 +891,9 @@ export function App() {
         if (file) loadFile(file);
       }}
     >
-      <header className="topbar">
+      <header className="topbar" ref={topbarRef}>
         <a className="wordmark" href="/">
-          <svg className="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--plum)" /><rect x="6" y="17" width="5" height="9" fill="#fff" /><rect x="13.5" y="12" width="5" height="5" fill="#fff" opacity=".75" /><rect x="21" y="6" width="5" height="20" fill="#fff" /></svg>
+          <svg className="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--blue)" /><rect x="6" y="17" width="5" height="9" fill="#fff" /><rect x="13.5" y="12" width="5" height="5" fill="#fff" opacity=".75" /><rect x="21" y="6" width="5" height="20" fill="#fff" /></svg>
           PVM Bridge
         </a>
         <span className="source">
@@ -861,7 +907,7 @@ export function App() {
         <span className="status">{status}</span>
         <span className="visually-hidden" aria-live="polite">{spoken}</span>
         <nav>
-          {filePicker}
+          {!starting && filePicker}
           <button disabled={!fresh || busy} onClick={exportWorkbook} aria-label="Export Excel">
             {exporting ? SAVING : <>Export<span className="wide-only"> Excel</span></>}
           </button>
@@ -893,7 +939,7 @@ export function App() {
             {shown.fileLine && <p>{shown.fileLine}</p>}
           </div>
         </main>
-      ) : shown.kind === "start" || !setup ? (
+      ) : starting || !setup ? (
         <main className="empty">
           <h1>Load a sales file</h1>
           <p>
@@ -932,8 +978,8 @@ export function App() {
           )}
         </main>
       ) : (
-        <div className="workspace">
-          <aside>
+        <div className={folded ? "workspace folded" : "workspace"}>
+          <aside id={setupId} ref={setupRef} hidden={folded}>
             <SetupPanel
               columns={columns}
               setup={setup}
@@ -1037,16 +1083,17 @@ export function App() {
             )}
             {run && Results ? (
               <div className="results-anchor" ref={resultsRef}>
-                <Results key={run.id} run={run} query={query} fresh={fresh !== null} viewsCurrent={periodsCurrent} omitNames={omitNames} onOmitNames={setOmitNames} />
+                <Results key={run.id} run={run} query={query} fresh={fresh !== null} viewsCurrent={periodsCurrent} omitNames={omitNames} onOmitNames={setOmitNames} setup={setupFold === "required" ? undefined : { id: setupId, open: !folded, onToggle: toggleSetup }} />
               </div>
             ) : !run ? (
               <div>
                 {!calculating && (
                   <p className="hint">
-                    <span className="wide-pointer">
-                      First rows of the file. Set up the bridge on the left, then choose Calculate bridge (Ctrl+Enter).
+                    <span className="fine-pointer">
+                      <span className="setup-beside">First rows of the file. Set up the bridge on the left, then choose Calculate bridge (Ctrl+Enter).</span>
+                      <span className="setup-above">First rows of the file. Set up the bridge above, then choose Calculate bridge.</span>
                     </span>
-                    <span className="narrow-pointer">First rows of the file. Set up the bridge above, then choose Calculate bridge.</span>
+                    <span className="coarse-pointer">First rows of the file. Set up the bridge, then choose Calculate bridge.</span>
                   </p>
                 )}
                 <div className="scroll">

@@ -142,7 +142,7 @@ const kpiOf = (html: string, label: string) => {
 /** One bridge row's amount and share, read from the rendered page. */
 const screenRowOf = (html: string, label: string) => {
   const match = html.match(
-    new RegExp(`<tr><td>${escaped(label)}</td><td class="num">([^<]*)</td><td class="num">([^<]*)</td></tr>`),
+    new RegExp(`<tr[^>]*><td>${escaped(label)}</td><td class="num">([^<]*)</td><td class="num">([^<]*)</td></tr>`),
   );
   assert.ok(match, `the page bridge table has no ${label} row`);
   return [match[1], match[2]];
@@ -385,6 +385,19 @@ test("a largest movers row rounds once, so its whole parts add up to its whole C
 test("a section heading with an attribute still bounds its own table", () => {
   const html = build().replace("<h2>Bridge</h2>", '<h2 class="lead">Bridge</h2>');
   assert.deepEqual(tableRows(html, "Bridge"), BRIDGE_BASELINE, "a Bridge heading with an attribute lost its table");
+});
+
+test("every report table scrolls by itself, takes keyboard focus and has its heading's words as its name", () => {
+  const html = build({ accounts: { column: "Customer & region", groups: [] } });
+  const sections = sectionsOf(html);
+  assert.equal(sections.length, 6, "the report has six sections");
+  for (const { text, start, end } of sections) {
+    assert.ok(
+      html.slice(start, end).startsWith(`\n<div class="scroll" role="region" aria-label="${text}" tabindex="0"><table`),
+      `the ${text} table has no scrolling box named ${text}`,
+    );
+  }
+  assert.match(html, /\.scroll\{overflow-x:auto;[^}]*\}@media print\{\.scroll\{overflow:visible\}\}/, "the box scrolls on a screen and not on paper");
 });
 
 test("a section lookup rejects a heading that is missing, duplicated or renamed", () => {
@@ -1029,4 +1042,85 @@ test("D191-2: a share short of all sales never reads 100.0%, and a complete matc
     ["100.0%"],
     "the complete page's coverage row changed",
   );
+});
+
+/** The explanation beside the price line: the line it follows, its words, and the width of its bar. */
+const explanationOf = (html: string) => {
+  const found = [...html.matchAll(/<tr class="chosen"><td>([^<]*)<\/td>(?:<td[^>]*>[^<]*<\/td>)*<\/tr><tr class="why-row">(.*?)<\/tr>/g)];
+  assert.equal(found.length, 1, "the bridge table does not explain its price line once");
+  assert.equal(html.match(/class="(?:chosen|why-row)"/g)?.length, 2, "another line is marked or explained too");
+  const [, line, body] = found[0];
+  return {
+    line,
+    text: [...body.matchAll(/<(h3|p|button)\b[^>]*>(.*?)<\/\1>/g)].map((m) => m[2].replace(/<[^>]*>/g, "")),
+    bar: Number(/style="width:([\d.]+)%"/.exec(body)?.[1]),
+  };
+};
+
+test("the price line says which sales count, with the share the page gives as matched exactly", async () => {
+  const React = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { Results } = await import("../src/app/Results.tsx");
+  const query = await openDatabase();
+  await query(`DROP TABLE IF EXISTS coverage`);
+  await query(`CREATE TABLE coverage (period VARCHAR, product VARCHAR, units INTEGER, gross DOUBLE, sales DOUBLE, cost DOUBLE)`);
+  await query(`INSERT INTO coverage VALUES
+    ('Budget', 'A', 10, 120, 100, 60), ('Budget', 'C', 5, 60, 50, 30),
+    ('Actual', 'A', 10, 130, 110, 62), ('Actual', 'B', 5, 70, 55, 20)`);
+  const base: BridgeConfig = { ...shareConfig, table: "coverage" };
+  const plan = { ...base, prior: "Budget", current: "Actual" };
+  const page = async (config: BridgeConfig) => {
+    const run = await runOf(query, config);
+    return renderToStaticMarkup(React.createElement(Results, { run: run as never, query: () => Promise.resolve(query) }));
+  };
+
+  for (const [name, config, line] of [
+    ["sales", plan, "Price (like-for-like)"],
+    ["gross sales", { ...plan, grossColumn: "gross" }, "List price"],
+  ] as const) {
+    const html = await page(config);
+    const share = kpiOf(html, "Matched exactly").value;
+    assert.equal(share, "66.7%", name);
+    const { bar, ...said } = explanationOf(html);
+    assert.deepEqual(said, {
+      line,
+      text: [
+        "Which sales count?",
+        "Only exact matches count as price.",
+        `${share} of current sales with units matched an exact prior configuration.`,
+        "See price in Movers →",
+      ],
+    }, name);
+    assert.ok(Math.abs(bar - 200 / 3) < 1e-6, `${name}: the bar is ${bar}% wide`);
+    assert.equal(html.split("Only exact matches count as price.").length, 2, `${name}: the page says it twice`);
+    assert.ok(html.includes("What did not match exactly is in “New configurations”; see the Unmatched tab."), `${name}: the note under the match table does not identify what did not match`);
+  }
+
+  // A margin bridge shares out margin, so its explanation may not speak of sales.
+  const html = await page({ ...plan, costColumn: "cost" });
+  const share = kpiOf(html, "Matched exactly").value;
+  const { line, text } = explanationOf(html);
+  assert.equal(line, "Price");
+  assert.deepEqual(text, [
+    "Which margin counts?",
+    "Only exact matches count as price.",
+    `${share} of current margin with units matched an exact prior configuration.`,
+    "See price in Movers →",
+  ]);
+  assert.ok(!/sales/i.test(text.join(" ")), "the margin explanation speaks of sales");
+  await query(`DROP TABLE coverage`);
+});
+
+test("the price line's share keeps the incomplete-data rule", async () => {
+  const React = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { Results } = await import("../src/app/Results.tsx");
+  const said = (coverage: BridgeResult["coverage"]) => {
+    const run = reproRun();
+    run.result = { ...run.result, coverage };
+    return explanationOf(renderToStaticMarkup(React.createElement(Results, { run: run as never, query: reproQuery }))).text[2];
+  };
+  const exact = { level: 1, label: "Exact configuration", cells: 1, sales: 100, share: 0.99999999 };
+  assert.match(said([exact]), /^100\.0% /);
+  assert.match(said([exact, { level: 0, label: "Overall", cells: 1, sales: 1, share: 1e-8 }]), /^99\.9% /);
 });

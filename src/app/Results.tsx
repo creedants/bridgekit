@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   measureName,
   type BridgeConfig,
@@ -96,7 +97,17 @@ export interface Freshness {
   viewsCurrent?: boolean;
 }
 
-export function Results(props: { run: Run; query: () => Promise<Query> } & NamesChoice & Freshness) {
+/** The setup this result came from, as the Edit setup button sees it. Absent while the setup has to stay open. */
+export interface SetupControl {
+  setup?: {
+    /** The id of the element the button shows and hides. */
+    id: string;
+    open: boolean;
+    onToggle: () => void;
+  };
+}
+
+export function Results(props: { run: Run; query: () => Promise<Query> } & NamesChoice & Freshness & SetupControl) {
   const { run } = props;
   const { config } = run;
   const t = terms(config);
@@ -118,6 +129,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
   const panelId = `${ids}panel`;
   const tabId = (entry: Tab) => `${ids}tab-${entry}`;
   const tabEls = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelEl = useRef<HTMLDivElement>(null);
   const mixCount = run.result.effects.filter((e) => e.key.startsWith("mix_")).length;
   // With many attributes the chart gets crowded, so mix starts combined.
   const [combineMix, setCombineMix] = useState(mixCount > 4);
@@ -128,6 +140,12 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
   // Every reported coverage row sits at the full configuration, so the matched share is complete
   // whatever the last bits of the computed share say.
   const complete = result.coverage.length > 0 && result.coverage.every((c) => c.level === config.levels.length);
+  // Gross sales split the price line in two; the explanation belongs to the first.
+  const firstPrice = result.effects.findIndex((e) => e.key.startsWith("price"));
+  const showMovers = (key: string) => {
+    setSortBy(key.startsWith("mix_") ? "mix" : key.startsWith("price") || key === "cost_rate" ? "price" : key);
+    setTab("movers");
+  };
   const fileWarnings = useWholeRowWarning(run, props.query);
   const warnings = checkWarnings(run, fileWarnings.warnings);
 
@@ -142,10 +160,31 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
     { id: "setup", label: "Setup check" },
     { id: "check", label: warnings.length ? `Data check (${warnings.length})` : "Data check" },
   ];
+  // A selected tab's label is bolder and so wider, so the strip can only tell how far to scroll once it has rendered.
+  const openTab = (id: Tab) => {
+    const panel = panelEl.current;
+    // A new panel is short until its figures load. A scroll call while that shortens the page leaves the page moved, so
+    // the old height stands until the call is made.
+    if (panel) panel.style.minHeight = `${panel.offsetHeight}px`;
+    flushSync(() => setTab(id));
+    const opened = tabEls.current[tabs.findIndex((entry) => entry.id === id)];
+    opened?.focus();
+    opened?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "instant" });
+    if (panel) panel.style.minHeight = "";
+  };
 
   return (
     <>
-      <h1 className="results-title" tabIndex={-1}>Price-volume-mix bridge</h1>
+      <div className="title-row">
+        <h1 className="results-title" tabIndex={-1}>Price-volume-mix bridge</h1>
+        <span>{config.prior} to {config.current}</span>
+        {props.setup && (
+          <button className="edit-setup" aria-expanded={props.setup.open} aria-controls={props.setup.id} onClick={props.setup.onToggle}>
+            Edit setup
+            {props.setup.open && <span aria-hidden="true">×</span>}
+          </button>
+        )}
+      </div>
       <div className="kpis">
         <Kpi label={`${measureName(config)} ${config.prior}`} value={whole(shown.prior)} />
         <Kpi label={`${measureName(config)} ${config.current}`} value={whole(shown.current)} />
@@ -168,14 +207,13 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
             aria-controls={panelId}
             // The roving tabindex follows the selection, so the strip needs no second focus state.
             tabIndex={tab === entry.id ? 0 : -1}
-            onClick={() => setTab(entry.id)}
+            onClick={() => openTab(entry.id)}
             onKeyDown={(e) => {
               const next = tabAfterKey(e.key, i, tabs.length);
               if (next === null) return;
               // Home, End and the arrows would move the page or the strip without this.
               e.preventDefault();
-              setTab(tabs[next].id);
-              tabEls.current[next]?.focus();
+              openTab(tabs[next].id);
             }}
           >
             {entry.label}
@@ -184,7 +222,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
       </div>
 
       {/* The Trend, Setup check and Data check panels hold no control of their own, so the panel is their Tab stop. */}
-      <div role="tabpanel" id={panelId} aria-labelledby={tabId(tab)} tabIndex={0}>
+      <div role="tabpanel" ref={panelEl} id={panelId} aria-labelledby={tabId(tab)} tabIndex={0}>
         {tab === "bridge" && (
           <>
             <div className="bridge">
@@ -206,28 +244,46 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
                 currentLabel={String(config.current)}
                 below={() => splitPicture(run)}
                 footer={<Summary run={run} result={result} shown={shown} query={props.query} fresh={props.fresh !== false && props.viewsCurrent !== false} omitNames={props.omitNames} onOmitNames={props.onOmitNames} />}
-                onSelect={(key) => {
-                  setSortBy(key.startsWith("mix_") ? "mix" : key.startsWith("price") || key === "cost_rate" ? "price" : key);
-                  setTab("movers");
-                }}
+                onSelect={showMovers}
               />
-              <div>
-                <table>
-                  <thead>
-                    <tr><th>Bridge</th><th className="num">Amount</th><th className="num">% of prior</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr className="total"><td>{measureName(config)} {config.prior}</td><td className="num">{whole(shown.prior)}</td><td /></tr>
-                    {result.effects.map((e, i) => (
-                      <tr key={e.key}>
-                        <td>{e.label}</td>
-                        <td className="num">{signedWhole(shown.values[i])}</td>
-                        <td className="num">{signedPercent(shareOfPrior(e.value, result.priorSales))}</td>
-                      </tr>
-                    ))}
-                    <tr className="total"><td>{measureName(config)} {config.current}</td><td className="num">{whole(shown.current)}</td><td /></tr>
-                  </tbody>
-                </table>
+              <div className="figures">
+                <div className="steps">
+                  <table>
+                    <thead>
+                      <tr><th>Bridge</th><th className="num">Amount</th><th className="num">% of prior</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr className="total"><td>{measureName(config)} {config.prior}</td><td className="num">{whole(shown.prior)}</td><td /></tr>
+                      {result.effects.map((e, i) => (
+                        <Fragment key={e.key}>
+                          <tr className={i === firstPrice ? "chosen" : undefined}>
+                            <td>{e.label}</td>
+                            <td className="num">{signedWhole(shown.values[i])}</td>
+                            <td className="num">{signedPercent(shareOfPrior(e.value, result.priorSales))}</td>
+                          </tr>
+                          {i === firstPrice && (
+                            <tr className="why-row">
+                              <td colSpan={3}>
+                                <PriceCoverage
+                                  heading={t.whichCount}
+                                  percent={matchedPercent(exact, complete)}
+                                  of={t.exactNote}
+                                  share={complete ? 1 : exact}
+                                  onMovers={() => {
+                                    showMovers(e.key);
+                                    // The link leaves with its panel, so focus moves to the tab it opened.
+                                    openTab("movers");
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      ))}
+                      <tr className="total"><td>{measureName(config)} {config.current}</td><td className="num">{whole(shown.current)}</td><td /></tr>
+                    </tbody>
+                  </table>
+                </div>
                 {run.amounts && <p className="notice">{run.amounts}</p>}
                 {signNote(result.effects, config.newAndDiscontinued) && (
                   <p className="hint">{signNote(result.effects, config.newAndDiscontinued)}</p>
@@ -248,7 +304,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
                   </tbody>
                 </table>
                 <p className="hint">
-                  Only exact matches count as price. The rest is in “New configurations”; see the Unmatched tab. {t.sharesNote}
+                  What did not match exactly is in “New configurations”; see the Unmatched tab. {t.sharesNote}
                 </p>
                 <p className="hint">
                   New configurations sold in the current period but not the prior one. Discontinued configurations sold in
@@ -280,6 +336,23 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
         )}
       </div>
     </>
+  );
+}
+
+/** What share of the business the price line covers, beside that line in the bridge table. */
+function PriceCoverage(props: { heading: string; percent: string; of: string; share: number; onMovers: () => void }) {
+  return (
+    <div className="why">
+      <h3>{props.heading}</h3>
+      <p>Only exact matches count as price.</p>
+      <div className="meter" aria-hidden="true">
+        <i style={{ width: `${Math.min(Math.max(props.share, 0), 1) * 100}%` }} />
+      </div>
+      <p>
+        <strong>{props.percent}</strong> {props.of} matched an exact prior configuration.
+      </p>
+      <button className="link" onClick={props.onMovers}>See price in Movers →</button>
+    </div>
   );
 }
 

@@ -8,7 +8,7 @@ const markup = (value: unknown) =>
   String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 /** The report is a standalone file, so it carries the tool's colours, keyed by tokens.css role name. */
-export const INK = { text: "#10273a", "text-2": "#425968", "text-3": "#566b79", grid: "#dde5e4", "line-strong": "#6b8292" } as const;
+export const INK = { text: "#10273a", "text-2": "#425968", "text-3": "#566b79", grid: "#dde5e4" } as const;
 
 /** Shared measure-specific labels for Movers and the report. */
 const SALES = {
@@ -31,6 +31,7 @@ const SALES = {
   hintUnits: "Prices exclude sales with no units.",
   hintChange: "Price change is the change in average price and includes mix inside the row.",
   exactNote: "of current sales with units",
+  whichCount: "Which sales count?",
   sharesNote: "Shares are of current sales on rows with units.",
   priceUp: "Sales with a price increase",
   priceFlat: "Sales with no change",
@@ -66,6 +67,7 @@ const MARGIN = {
   hintUnits: "Unit margins exclude sales with no units.",
   hintChange: "Unit margin change is the change in average unit margin and includes mix inside the row.",
   exactNote: "of current margin with units",
+  whichCount: "Which margin counts?",
   sharesNote: "Shares are of current margin on rows with units.",
   priceUp: "Margin with a unit margin increase",
   priceFlat: "Margin with no change",
@@ -101,6 +103,7 @@ export interface Terms {
   hintUnits: string;
   hintChange: string;
   exactNote: string;
+  whichCount: string;
   sharesNote: string;
   priceUp: string;
   priceFlat: string;
@@ -325,43 +328,48 @@ export function buildReport(input: {
         .map(() => row([cell("Filter"), cell("left out")])),
     ];
   })();
+  /** A heading and its table. A table wider than the page scrolls by itself, and its heading names it there. */
+  const section = (heading: string, rows: string, plain = true) => `<h2>${heading}</h2>
+<div class="scroll" role="region" aria-label="${heading}" tabindex="0"><table${plain ? ' class="plain"' : ""}>${rows}</table></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${markup(t.bridgeTitle)}: ${markup(config.prior)} to ${markup(config.current)}</title>
 <style>
-body{font:14px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:${INK.text};max-width:900px;margin:32px auto;padding:0 20px}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:28px 0 8px}
-p{margin:0 0 10px}.muted{color:${INK["text-3"]};font-size:12px}
-table{border-collapse:collapse;width:100%;margin:0 0 8px}td,th{padding:5px 8px;border-bottom:1px solid ${INK.grid};text-align:left}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:${INK["text-2"]};border-bottom-color:${INK["line-strong"]}}
+body{font:14px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:${INK.text};max-width:900px;margin:32px auto;padding:0 20px;overflow-wrap:break-word}
+h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:500;line-height:1.15}h1{font-size:30px;letter-spacing:-.03em;margin:0 0 8px}h2{font-size:21px;letter-spacing:-.02em;margin:32px 0 8px}
+p{margin:0 0 10px}.muted{color:${INK["text-3"]}}
+table{border-collapse:collapse;width:100%}td,th{padding:5px 8px;border-bottom:1px solid ${INK.grid};text-align:left}
+th{font-weight:500;color:${INK["text-2"]};border-bottom-color:${INK.text}}
 .n{text-align:right;font-variant-numeric:tabular-nums}tr:first-child td,tr:last-child td{font-weight:600}
-.plain tr td{font-weight:400}img{max-width:100%}
+.plain tr td{font-weight:400}img{max-width:100%}.scroll{overflow-x:auto;margin:0 0 8px}@media print{.scroll{overflow:visible}}
 </style></head><body>
 <h1>${markup(t.bridgeTitle)}: ${markup(config.prior)} to ${markup(config.current)}</h1>
 <p class="muted">Created ${new Date().toISOString().slice(0, 10)} with PVM Bridge. ${summarySentence}</p>
 ${paragraphs.map((p) => `<p>${markup(p)}</p>`).join("\n")}
 ${omit ? "" : input.chartUrl ? `<img alt="Waterfall chart of the bridge" src="${input.chartUrl}">` : ""}
-<h2>Bridge</h2>
-<table>${row(["", "Amount", t.ofPrior], "th")}${bridge.join("")}</table>
-<h2>${markup(t.matchedHeading)}</h2>
-<table class="plain">${row(["Compared against", "Share", "Configurations"], "th")}${viewCoverage
-    .map((c) => row([cell(c.label), matchedPercent(c.share, complete), whole(c.cells)]))
-    .join("")}</table>
-<h2>Largest movers by ${markup(viewMoversLabel)}</h2>
-<table class="plain">${row([cell(viewMoversLabel), ...moverLabels], "th")}${movers.join("")}</table>
-<h2>${markup(t.bandsHeading)}</h2>
-<table class="plain">${row([t.bandsChange, t.matchedShare, t.priceEffectHead], "th")}${input.priceBands
-    .map((b) => row([cell(b.label), percent(b.share), signedWhole(b.priceEffect)]))
-    .join("")}</table>
+${section("Bridge", row(["", "Amount", t.ofPrior], "th") + bridge.join(""), false)}
+${section(
+    markup(t.matchedHeading),
+    row(["Compared against", "Share", "Configurations"], "th") +
+      viewCoverage.map((c) => row([cell(c.label), matchedPercent(c.share, complete), whole(c.cells)])).join(""),
+  )}
+${section(`Largest movers by ${markup(viewMoversLabel)}`, row([cell(viewMoversLabel), ...moverLabels], "th") + movers.join(""))}
+${section(
+    markup(t.bandsHeading),
+    row([t.bandsChange, t.matchedShare, t.priceEffectHead], "th") +
+      input.priceBands.map((b) => row([cell(b.label), percent(b.share), signedWhole(b.priceEffect)])).join(""),
+  )}
 ${
   input.accounts
-    ? `<h2>Change by ${markup(input.accounts.column)}</h2>
-<table class="plain">${row(["Group", "Count", "Change"], "th")}${input.accounts.groups
-        .map((g) => row([cell(g.status[0].toUpperCase() + g.status.slice(1)), whole(g.count), signedWhole(g.change)]))
-        .join("")}</table>`
+    ? section(
+        `Change by ${markup(input.accounts.column)}`,
+        row(["Group", "Count", "Change"], "th") +
+          input.accounts.groups
+            .map((g) => row([cell(g.status[0].toUpperCase() + g.status.slice(1)), whole(g.count), signedWhole(g.change)]))
+            .join(""),
+      )
     : ""
 }
-<h2>Setup</h2>
-<table class="plain">${setupRows.join("")}</table>
+${section("Setup", setupRows.join(""))}
 </body></html>`;
 }

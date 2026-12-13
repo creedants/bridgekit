@@ -272,6 +272,10 @@ class CheckShimElement extends CheckShimNode {
     this.localName = String(tagName).toLowerCase();
   }
 
+  focus(): void {}
+
+  scrollIntoView(): void {}
+
   get namespaceURI(): string {
     return "http://www.w3.org/1999/xhtml";
   }

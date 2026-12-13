@@ -125,18 +125,53 @@
         "brotliBytes": 163711
       },
       {
-        "path": "img/g-movers.png",
-        "kind": "other",
-        "bytes": 159013,
-        "gzipBytes": 152351,
-        "brotliBytes": 154325
-      },
-      {
         "path": "img/g-setup.png",
         "kind": "other",
         "bytes": 118743,
         "gzipBytes": 113526,
         "brotliBytes": 114693
+      },
+      {
+        "path": "img/g-bridge-phone.avif",
+        "kind": "other",
+        "bytes": 16808,
+        "gzipBytes": 16809,
+        "brotliBytes": 16761
+      },
+      {
+        "path": "img/g-bridge-phone.png",
+        "kind": "other",
+        "bytes": 57831,
+        "gzipBytes": 55395,
+        "brotliBytes": 55726
+      },
+      {
+        "path": "img/g-price-phone.avif",
+        "kind": "other",
+        "bytes": 11584,
+        "gzipBytes": 11583,
+        "brotliBytes": 11538
+      },
+      {
+        "path": "img/g-price-phone.png",
+        "kind": "other",
+        "bytes": 67578,
+        "gzipBytes": 63352,
+        "brotliBytes": 64357
+      },
+      {
+        "path": "img/g-setup-phone.avif",
+        "kind": "other",
+        "bytes": 11584,
+        "gzipBytes": 11582,
+        "brotliBytes": 11536
+      },
+      {
+        "path": "img/g-setup-phone.png",
+        "kind": "other",
+        "bytes": 47088,
+        "gzipBytes": 44929,
+        "brotliBytes": 45471
       },
       {
         "path": "index.html",

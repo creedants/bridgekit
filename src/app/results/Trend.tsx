@@ -35,41 +35,43 @@ export function Trend(props: { run: Run; query: (() => Promise<Query>) | null })
   const header = trendHeader(props.run.config);
   return (
     <div>
-      <table className="dense distribution">
-        <thead>
-          <tr>
-            {header.map((column) => (
-              <th key={column.label} className={column.num ? "num" : ""}>
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {steps.map((s) => (
-            <tr key={s.current}>
-              <TextCell value={`${s.prior} to ${s.current}`} />
-              <td className="num strong">{signedWhole(s.currentSales - s.priorSales)}</td>
-              <td className="num">{signedWhole(s.price)}</td>
-              {s.unitCost === undefined ? null : <td className="num">{signedWhole(s.unitCost)}</td>}
-              <td className="num">{signedPercent(shareOfPrior(s.price, s.priorSales))}</td>
-              <td className="bar-cell" style={{ width: "18%" }}>
-                <span
-                  className="bar"
-                  style={{
-                    width: `${(Math.abs(shareOfPrior(s.price, s.priorSales)) / widest) * 100}%`,
-                    background: s.price >= 0 ? "var(--up)" : "var(--down)",
-                  }}
-                />
-              </td>
-              <td className="num">{signedWhole(s.volume)}</td>
-              <td className="num">{signedWhole(s.mix)}</td>
-              <td className="num">{signedWhole(s.newAndDiscontinued)}</td>
-              <td className="num">{signedWhole(s.noUnits)}</td>
+      <div className="scroll whole distribution">
+        <table className="dense">
+          <thead>
+            <tr>
+              {header.map((column) => (
+                <th key={column.label} className={column.num ? "num" : ""}>
+                  {column.label}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {steps.map((s) => (
+              <tr key={s.current}>
+                <TextCell value={`${s.prior} to ${s.current}`} />
+                <td className="num strong">{signedWhole(s.currentSales - s.priorSales)}</td>
+                <td className="num">{signedWhole(s.price)}</td>
+                {s.unitCost === undefined ? null : <td className="num">{signedWhole(s.unitCost)}</td>}
+                <td className="num">{signedPercent(shareOfPrior(s.price, s.priorSales))}</td>
+                <td className="bar-cell" style={{ width: "18%" }}>
+                  <span
+                    className="bar"
+                    style={{
+                      width: `${(Math.abs(shareOfPrior(s.price, s.priorSales)) / widest) * 100}%`,
+                      background: s.price >= 0 ? "var(--up)" : "var(--down)",
+                    }}
+                  />
+                </td>
+                <td className="num">{signedWhole(s.volume)}</td>
+                <td className="num">{signedWhole(s.mix)}</td>
+                <td className="num">{signedWhole(s.newAndDiscontinued)}</td>
+                <td className="num">{signedWhole(s.noUnits)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="hint">
         One bridge for each pair of consecutive periods, using the same setup
         {props.run.periods.length > MAX_TREND_PERIODS ? `; the latest ${MAX_TREND_PERIODS} periods are shown` : ""}.

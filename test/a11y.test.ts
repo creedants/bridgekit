@@ -320,7 +320,7 @@ class HarnessElement extends HarnessNode {
     if (harnessDocument.activeElement === this) harnessDocument.activeElement = harnessDocument.body;
   }
 
-  scrollIntoView(): void {}
+  scrollIntoView(_options?: unknown): void {}
 
   getBoundingClientRect() {
     return { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 };
@@ -400,6 +400,8 @@ function installHarnessDom(): HarnessDocument {
   doc.body = new HarnessElement("body");
   doc.activeElement = doc.body;
   doc.HTMLIFrameElement = class extends HarnessElement {};
+  // React looks for this before it listens to typing.
+  (doc as unknown as { oninput: null }).oninput = null;
   doc.documentElement.appendChild(doc.head);
   doc.documentElement.appendChild(doc.body);
   (doc as unknown as HarnessNode).appendChild(doc.documentElement);
@@ -765,6 +767,47 @@ test("the results tabs move and select with the arrow, Home and End keys", async
     event = await pressKey(mounted, harnessDocument.activeElement, "Tab");
     assert.equal(event.defaultPrevented, false, "a key the strip ignores is left alone");
   } finally {
+    await mounted.unmount();
+  }
+});
+
+test("Right Arrow, Home, End and a click bring the whole selected tab into view once its bolder label is drawn", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("?sample=1000", queued(raw));
+  const scrolls: { label: string; selected: string | null; focused: boolean; options: unknown }[] = [];
+  const scrollIntoView = HarnessElement.prototype.scrollIntoView;
+  HarnessElement.prototype.scrollIntoView = function (this: HarnessElement, options?: unknown): void {
+    if (this.getAttribute("role") !== "tab") return;
+    scrolls.push({
+      label: this.textContent,
+      selected: this.getAttribute("aria-selected"),
+      focused: harnessDocument.activeElement === this,
+      options,
+    });
+  };
+  try {
+    await waitForSampleRun(mounted);
+    const tabs = tabButtons(mounted.container);
+    const last = tabs[tabs.length - 1].textContent;
+    tabs[0].focus();
+    assert.deepEqual(scrolls, [], "a result opens without moving its tabs");
+
+    const brought = (how: string, label: string) => {
+      const inView = { label, selected: "true", focused: true, options: { inline: "nearest", block: "nearest", behavior: "instant" } };
+      assert.deepEqual(scrolls.splice(0), [inView], `${how} brings the ${label} tab into view`);
+    };
+    for (const tab of tabs.slice(1)) {
+      await pressKey(mounted, harnessDocument.activeElement, "ArrowRight");
+      brought("Right Arrow", tab.textContent);
+    }
+    await pressKey(mounted, harnessDocument.activeElement, "Home");
+    brought("Home", "Bridge");
+    await pressKey(mounted, harnessDocument.activeElement, "End");
+    brought("End", last);
+    await selectResultsTab(mounted, "Price gaps");
+    brought("a click", "Price gaps");
+  } finally {
+    HarnessElement.prototype.scrollIntoView = scrollIntoView;
     await mounted.unmount();
   }
 });
@@ -1525,6 +1568,184 @@ test("a refused file pick made before a sample link's load cancels that load", a
     assert.equal(caption, "No data loaded", "the page is back on the start screen with no table");
   } finally {
     releaseFrames();
+    await mounted.unmount();
+  }
+});
+
+const asideOf = (mounted: Mounted) => harnessNodes(mounted.container, "ASIDE")[0];
+const buttonNamed = (mounted: Mounted, name: string) =>
+  harnessNodes(mounted.container, "BUTTON").find((node) => node.textContent.replace("×", "").trim() === name);
+
+async function act(mounted: Mounted, node: HarnessElement | undefined, type: "click" | "change" | "input") {
+  assert.ok(node, `there is something to ${type}`);
+  await mounted.React.act(async () => {
+    node.dispatchEvent({ type, bubbles: true, target: node, preventDefault() {}, stopPropagation() {} });
+  });
+  await mounted.flush();
+}
+
+async function addFilter(mounted: Mounted, column: string) {
+  const add = harnessNodes(mounted.container, "SELECT").find((node) => node.getAttribute("aria-label") === "Add filter");
+  assert.ok(add, "the Add filter control is on screen");
+  add.value = column;
+  await act(mounted, add, "change");
+}
+
+test("a calculation folds the setup, and Edit setup opens and folds it again with the periods beside it", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("?sample=1000", queued(raw));
+  try {
+    await waitForSampleRun(mounted);
+    const aside = asideOf(mounted);
+    assert.ok(aside.hasAttribute("hidden"), "the setup folds once its bridge is calculated");
+    const edit = buttonNamed(mounted, "Edit setup");
+    assert.ok(edit, "the result offers Edit setup");
+    assert.equal(edit.getAttribute("aria-expanded"), "false");
+    assert.equal(edit.getAttribute("aria-controls"), aside.getAttribute("id"));
+    assert.ok(harnessByClass(mounted.container, "title-row")[0].textContent.includes("2025 to 2026"));
+
+    await act(mounted, edit, "click");
+    assert.ok(!aside.hasAttribute("hidden"), "Edit setup opens the setup");
+    assert.equal(buttonNamed(mounted, "Edit setup")?.getAttribute("aria-expanded"), "true");
+    assert.equal(harnessDocument.activeElement, harnessNodes(aside, "SELECT")[0], "focus is on the first setup control");
+
+    await act(mounted, buttonNamed(mounted, "Edit setup"), "click");
+    assert.ok(aside.hasAttribute("hidden"), "the same button folds it without a new calculation");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("a changed setup stays open until it is calculated, and folding keeps its attribute order and the filter's search text", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("?sample=1000", queued(raw));
+  const search = () => harnessNodes(mounted.container, "INPUT").find((node) => node.getAttribute("aria-label") === "Search values");
+  const order = () => harnessNodes(harnessByClass(mounted.container, "levels")[0], "LI").map((level) => level.textContent);
+  try {
+    await waitForSampleRun(mounted);
+    await act(mounted, buttonNamed(mounted, "Edit setup"), "click");
+    const [first, second, ...rest] = order().map((level) => level.slice(1));
+    await act(mounted, harnessNodes(mounted.container, "BUTTON").find((node) => node.getAttribute("aria-label") === "Move down"), "click");
+    const moved = order();
+    assert.deepEqual(moved.map((level) => level.slice(1)), [second, first, ...rest], "Move down swaps the first two attributes");
+    await addFilter(mounted, "customer");
+    await mounted.until(() => search() !== undefined, "the filter's search box");
+    assert.ok(!asideOf(mounted).hasAttribute("hidden"), "a changed setup is open");
+    assert.ok(mounted.container.textContent.includes("The setup changed since this bridge was calculated."));
+    assert.equal(buttonNamed(mounted, "Edit setup"), undefined, "a changed setup cannot be folded away");
+
+    const box = search();
+    assert.ok(box);
+    // A browser reports an input with no type as text.
+    box.type = "text";
+    // Past React's own setter, or it takes the typed text for a value it wrote.
+    Object.getOwnPropertyDescriptor(HarnessElement.prototype, "value")?.set?.call(box, "C000");
+    await act(mounted, box, "input");
+    await mounted.until(() => !buttonNamed(mounted, "Calculate bridge")?.hasAttribute("disabled"), "Calculate to be offered");
+    await act(mounted, buttonNamed(mounted, "Calculate bridge"), "click");
+    await mounted.until(() => asideOf(mounted).hasAttribute("hidden"), "the new bridge to fold the setup");
+    assert.equal(search(), box, "the folded setup keeps the very search box the visitor typed in");
+    assert.equal(box.value, "C000");
+    assert.deepEqual(order(), moved, "and the attribute order");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("a calculation that fails opens a folded setup beside its error", async () => {
+  const raw = await openDatabase();
+  let broken = false;
+  const mounted = await mountApp(
+    "?sample=1000",
+    queued(async (sql) => {
+      if (broken && sql.includes("bridge_cells")) throw new Error("Out of memory");
+      return raw(sql);
+    }),
+  );
+  try {
+    await waitForSampleRun(mounted);
+    assert.ok(asideOf(mounted).hasAttribute("hidden"));
+    broken = true;
+    await mounted.React.act(async () => {
+      (globalThis as unknown as { __harnessDispatch: (type: string, event: Record<string, unknown>) => void }).__harnessDispatch(
+        "keydown",
+        { key: "Enter", ctrlKey: true, target: harnessDocument.body, preventDefault() {}, stopPropagation() {} },
+      );
+    });
+    await mounted.until(() => walk(mounted.container).some((node) => node.getAttribute("role") === "alert"), "the error");
+    assert.ok(!asideOf(mounted).hasAttribute("hidden"), "the setup is open after the failure");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("one Choose file is on the page at a time: beside the example, then in the header once data is loaded", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("", queued(raw));
+  const pickers = () => harnessNodes(mounted.container, "LABEL").filter((node) => node.textContent.startsWith("Choose file"));
+  const header = () => harnessNodes(mounted.container, "HEADER")[0];
+  try {
+    await mounted.until(() => mounted.container.textContent.includes("What the file should look like"), "the start screen");
+    assert.equal(pickers().length, 1, "the start screen has one Choose file");
+    assert.ok(!walk(header()).includes(pickers()[0]), "it is beside the example, not in the header");
+
+    await mounted.dispatchPaste(PASTED);
+    await mounted.until(() => buttonNamed(mounted, "Calculate bridge") !== undefined, "the pasted cells to load");
+    assert.equal(pickers().length, 1, "loaded data has one Choose file before its first result");
+    assert.ok(walk(header()).includes(pickers()[0]), "it is in the header");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+/** The `display` each class ends with in styles.css on a screen of this width and pointer. */
+function displayByClass(screen: { width: number; coarse: boolean }): Map<string, string> {
+  const css = readFileSync(new URL("../src/app/styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const applies = (query: string): boolean => {
+    if (query === "(pointer: coarse)") return screen.coarse;
+    const width = /^\(max-width: (\d+)px\)$/.exec(query);
+    return width !== null && screen.width <= Number(width[1]);
+  };
+  const display = new Map<string, string>();
+  for (const [, query, inside, rule] of css.matchAll(/@media ([^{]+?)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}|([^{}@]+\{[^{}]*\})/g)) {
+    if (query !== undefined && !query.split(",").some((part) => applies(part.trim()))) continue;
+    for (const [, name, value] of (rule ?? inside).matchAll(/(?:^|\})\s*\.([\w-]+)\s*\{\s*display:\s*([\w-]+)/g)) display.set(name, value);
+  }
+  return display;
+}
+
+test("the line over the first rows says where the setup is with a mouse, and names no place or key on a touch screen", async () => {
+  const raw = await openDatabase();
+  const mounted = await mountApp("", queued(raw));
+  try {
+    await mounted.until(() => mounted.container.textContent.includes("What the file should look like"), "the start screen");
+    await mounted.dispatchPaste(PASTED);
+    await mounted.until(() => harnessByClass(mounted.container, "dense").length === 1, "the first rows");
+    const line = harnessByClass(mounted.container, "hint").find((node) => node.textContent.includes("First rows of the file."));
+    assert.ok(line, "a line stands over the first rows");
+
+    const read = (node: HarnessElement, display: Map<string, string>): string => {
+      const names = (node.getAttribute?.("class") ?? "").split(" ");
+      if (names.some((name) => display.get(name) === "none")) return "";
+      return node.childNodes.some((child) => child.nodeType === 1)
+        ? node.childNodes.map((child) => read(child as HarnessElement, display)).join("")
+        : node.textContent;
+    };
+    for (const width of [360, 390, 720, 721, 1024, 1440]) {
+      assert.equal(
+        read(line, displayByClass({ width, coarse: true })),
+        "First rows of the file. Set up the bridge, then choose Calculate bridge.",
+        `on a ${width}px touch screen`,
+      );
+      assert.equal(
+        read(line, displayByClass({ width, coarse: false })),
+        width > 720
+          ? "First rows of the file. Set up the bridge on the left, then choose Calculate bridge (Ctrl+Enter)."
+          : "First rows of the file. Set up the bridge above, then choose Calculate bridge.",
+        `at ${width}px with a mouse`,
+      );
+    }
+  } finally {
     await mounted.unmount();
   }
 });
