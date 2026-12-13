@@ -200,6 +200,25 @@ button.action { justify-content: center; }
   .busy-bar::before { animation: none; width: 100%; background: var(--text-3); }
 }
 
+/* Keep layout and chart measurements at their final size throughout a change. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes reveal {
+    from { opacity: .45; translate: 0 4px; }
+  }
+  @keyframes fill-meter {
+    from { transform: scaleX(0); }
+  }
+  aside:not([hidden]), .chips .chip, .notice, .error,
+  .takeaway, .results-anchor > .kpis, [role="tabpanel"] > :not(.bridge),
+  .bridge .figures, .waterfall .chart, .panels {
+    animation: reveal 180ms ease-out;
+  }
+  .meter i { transform-origin: left; animation: fill-meter 320ms ease-out; }
+  .tabs button, .edit-setup, .primary {
+    transition: background-color 140ms, border-color 140ms, box-shadow 140ms, color 140ms;
+  }
+}
+
 .policy { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 16px var(--edge); border-top: 1px solid var(--line); }
 .policy a { color: var(--text); text-decoration: none; }
 .policy a:hover { text-decoration: underline; }
