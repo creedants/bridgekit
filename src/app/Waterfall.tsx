@@ -9,7 +9,7 @@ import type React from "react";
 import type { BridgeResult } from "../engine.ts";
 import { saveOnce } from "./files.ts";
 import { compact, roundedCompact, signedRoundedCompact } from "./format.ts";
-import { axisCaption, axisFloor, chartStack, shownLabels, steps, type Step, type ValueScale } from "./small-bridges.ts";
+import { axisCaption, axisFloor, chartStack, shownLabels, steps, type Box, type LabelledBar, type Step, type ValueScale } from "./small-bridges.ts";
 import type { RoundedBridge } from "../summary.ts";
 
 echarts.use([BarChart, GridComponent, TooltipComponent, LegacyGridContainLabel, CanvasRenderer]);
@@ -295,23 +295,37 @@ export function bridgeOption(input: {
   };
 }
 
-/** Which value labels a slim chart has room for, read from where `chart` drew its bars. */
-export function slimLabels(chart: Pick<echarts.ECharts, "convertToPixel">, bars: Step[], measure: Measure = estimate): boolean[] {
-  const at = (index: number, value: number) => chart.convertToPixel({ seriesIndex: 1 }, [index, value]);
-  const slot = at(1, 0)[0] - at(0, 0)[0];
-  const halfBar = Math.min(slot * (1 - BAR_GAP / 100), BAR_MAX) / 2;
-  return shownLabels(
-    bars.map((bar, index) => {
-      const [middle, top] = at(index, bar.high);
-      const halfLabel = measure(valueText(bar), SLIM_TEXT) / 2;
-      const foot = top - LABEL_LIFT;
-      return {
-        kind: bar.kind,
-        bar: { left: middle - halfBar, top, right: middle + halfBar, bottom: at(index, bar.low)[1] },
-        label: { left: middle - halfLabel, top: foot - SLIM_TEXT, right: middle + halfLabel, bottom: foot },
-      };
-    }),
-  );
+/** Where `chart` has drawn `element`, in CSS px from the chart's top left corner. */
+function drawnBox(element: Pick<echarts.graphic.Rect, "getBoundingRect" | "transform">): Box {
+  const box = element.getBoundingRect().clone();
+  if (element.transform) box.applyTransform(element.transform);
+  return { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
+}
+
+/**
+ * Every bar of a slim chart and its value label, where `chart` drew them. They are read from the drawing because the
+ * chart draws a loss down from zero and cuts a bar off at the end of its axis. Only a label's width is measured
+ * here: the chart keeps the width it first measured, which can be a fallback font's.
+ */
+export function drawnBars(chart: Pick<echarts.ECharts, "getZr">, bars: Step[], measure: Measure = estimate): LabelledBar[] {
+  return chart
+    .getZr()
+    .storage.getDisplayList(true, true)
+    .flatMap((element) => {
+      const label = element.getTextContent();
+      return label ? [{ bar: drawnBox(element), label: drawnBox(label) }] : [];
+    })
+    .sort((a, b) => a.bar.left - b.bar.left)
+    .map(({ bar, label }, index) => {
+      const middle = (label.left + label.right) / 2;
+      const half = measure(valueText(bars[index]), SLIM_TEXT) / 2;
+      return { kind: bars[index].kind, bar, label: { ...label, left: middle - half, right: middle + half } };
+    });
+}
+
+/** Which value labels a slim chart has room for. `chart` has to show every label, since one left out has no place to read. */
+export function slimLabels(chart: Pick<echarts.ECharts, "getZr">, bars: Step[], measure: Measure = estimate): boolean[] {
+  return shownLabels(drawnBars(chart, bars, measure));
 }
 
 /**
@@ -392,12 +406,13 @@ export function BridgeChart(props: {
           selectable: () => Boolean(onSelect.current),
         }),
       );
-    draw();
-    // Only the drawn chart says where its bars are, so a slim one is drawn again without the labels that do not fit.
-    const fitLabels = () => {
+    // Only the drawn chart says where its bars and labels are, so a slim one is drawn with every label and then
+    // again without those that do not fit.
+    const drawFitted = () => {
+      draw();
       if (slim) draw(slimLabels(chart, bars, canvasMeasure(theme.font, box.querySelector("canvas") ?? undefined)));
     };
-    fitLabels();
+    drawFitted();
 
     const select = (index: number) => {
       const key = bars[index]?.key;
@@ -447,7 +462,7 @@ export function BridgeChart(props: {
       if (!slim && JSON.stringify([planAt(now), now < NARROW]) !== drawn) setRedraws((n) => n + 1);
       else {
         chart.resize();
-        fitLabels();
+        if (slim) drawFitted();
       }
     });
     observer.observe(element.current);

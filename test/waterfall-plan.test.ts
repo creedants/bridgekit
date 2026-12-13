@@ -6,8 +6,7 @@ import * as echarts from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { transformSync } from "esbuild";
 import { signedWhole } from "../src/app/format.ts";
-import type { Step } from "../src/app/small-bridges.ts";
-import { steps } from "../src/app/small-bridges.ts";
+import { sharedScale, steps, type Box, type Step, type ValueScale } from "../src/app/small-bridges.ts";
 import type { LabelPlan } from "../src/app/Waterfall.tsx";
 import { roundEffects } from "../src/summary.ts";
 
@@ -26,7 +25,7 @@ registerHooks({
   },
 });
 
-const { bridgeOption, labelPlan, slimLabels, valueText } = await import("../src/app/Waterfall.tsx");
+const { bridgeOption, drawnBars, labelPlan, slimLabels, valueText } = await import("../src/app/Waterfall.tsx");
 
 const LABELS = [
   "2025",
@@ -231,21 +230,23 @@ test("a small panel draws columns whatever its plan", () => {
 
 echarts.use([SVGRenderer]);
 
-type Edges = { left: number; top: number; right: number; bottom: number };
-
 /** The room between two boxes, side by side or one above the other. Negative when they overlap. */
-const room = (a: Edges, b: Edges) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+const room = (a: Box, b: Box) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
 
-/** A small bridge as a panel draws it, with the boxes of its bars and of its printed labels read back from the drawing. */
-function smallBridge(bars: Step[], width: number) {
+/** A small bridge as a panel first draws it, with every label, and the way to draw it again with only some. */
+function panelChart(bars: Step[], width: number, scale?: ValueScale) {
   const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width, height: 150 });
   const plan = labelPlan(bars.map((bar) => bar.label), bars.map(valueText), width);
-  const input = { bars, plan, slim: true, width, theme: THEME, priorSales: PRIOR, touch: () => false, selectable: () => false };
-  chart.setOption(bridgeOption(input));
-  chart.setOption(bridgeOption({ ...input, printed: slimLabels(chart, bars) }));
+  const input = { bars, plan, slim: true, scale, width, theme: THEME, priorSales: PRIOR, touch: () => false, selectable: () => false };
+  const draw = (printed?: boolean[]) => chart.setOption(bridgeOption({ ...input, printed }));
+  draw();
+  return { chart, draw };
+}
+
+/** The boxes of a drawn chart's bars and of its printed labels, read back from the drawing. */
+function drawnBoxes(chart: echarts.ECharts) {
   const svg = chart.renderToSVGString();
-  chart.dispose();
-  const columns: Edges[] = [...svg.matchAll(/<path d="M([-\d.]+) ([-\d.]+)l([-\d.]+) 0l0 ([-\d.]+)[^>]*fill="#(?:111|222|333)"/g)].map(
+  const columns: Box[] = [...svg.matchAll(/<path d="M([-\d.]+) ([-\d.]+)l([-\d.]+) 0l0 ([-\d.]+)[^>]*fill="#(?:111|222|333)"/g)].map(
     ([, ...numbers]) => {
       const [x, y, across, up] = numbers.map(Number);
       return { left: x, top: Math.min(y, y + up), right: x + across, bottom: Math.max(y, y + up) };
@@ -263,32 +264,92 @@ function smallBridge(bars: Step[], width: number) {
   return { columns, labels };
 }
 
+/** A small bridge as a panel ends up drawing it. */
+function smallBridge(bars: Step[], width: number, scale?: ValueScale) {
+  const { chart, draw } = panelChart(bars, width, scale);
+  draw(slimLabels(chart, bars));
+  const drawn = drawnBoxes(chart);
+  chart.dispose();
+  return drawn;
+}
+
+/**
+ * Both totals are printed, and no printed label comes within 4 px of another or an effect's of another bar. The
+ * drawing rounds its numbers to a tenth, so 4 px of room can read as 3.9.
+ */
+function assertLabelsFit(bars: Step[], { columns, labels }: ReturnType<typeof drawnBoxes>, at: string) {
+  assert.equal(columns.length, bars.length, `${at}: a bar is missing`);
+  assert.equal(labels[0].own, 0, `${at}: the prior total has no label`);
+  assert.equal(labels.at(-1)!.own, bars.length - 1, `${at}: the current total has no label`);
+  labels.forEach((label, i) => {
+    assert.equal(label.text, valueText(bars[label.own]), `${at}: a label has another bar's value`);
+    for (const next of labels.slice(i + 1)) {
+      assert.ok(room(label, next) >= 3.9, `${at}: ${label.text} and ${next.text} are ${room(label, next).toFixed(1)} px apart`);
+    }
+    if (bars[label.own].kind === "total") return;
+    columns.forEach((box, k) => {
+      if (k !== label.own) assert.ok(room(label, box) >= 3.9, `${at}: ${label.text} is ${room(label, box).toFixed(1)} px from bar ${k + 1}`);
+    });
+  });
+}
+
 test("a small bridge prints both totals, and an effect only where it clears every other label and bar by 4 px", () => {
   const bridges = { "ten steps": tenSteps(), "sample-like": SAMPLE };
   // About the widths a small panel gets on a page from 360 to 1440 px, and a wide one that has room for more.
-  // The drawing rounds its numbers to a tenth, so 4 px of room can read as 3.9.
   for (const [name, bars] of Object.entries(bridges)) {
     const counts = [308, 323, 333, 358, 700].map((width) => {
-      const { columns, labels } = smallBridge(bars, width);
-      const at = `${name} at ${width} px`;
-      assert.equal(columns.length, bars.length, `${at}: a bar is missing`);
-      assert.equal(labels[0].own, 0, `${at}: the prior total has no label`);
-      assert.equal(labels.at(-1)!.own, bars.length - 1, `${at}: the current total has no label`);
-      labels.forEach((label, i) => {
-        assert.equal(label.text, valueText(bars[label.own]), `${at}: a label has another bar's value`);
-        for (const next of labels.slice(i + 1)) {
-          assert.ok(room(label, next) >= 3.9, `${at}: ${label.text} and ${next.text} are ${room(label, next).toFixed(1)} px apart`);
-        }
-        if (bars[label.own].kind === "total") return;
-        columns.forEach((box, k) => {
-          if (k !== label.own) assert.ok(room(label, box) >= 3.9, `${at}: ${label.text} is ${room(label, box).toFixed(1)} px from bar ${k + 1}`);
-        });
-      });
-      return labels.length;
+      const drawn = smallBridge(bars, width);
+      assertLabelsFit(bars, drawn, `${name} at ${width} px`);
+      return drawn.labels.length;
     });
     assert.ok(counts[0] > 2, `${name}: a panel of 308 px prints no effect at all`);
     assert.ok(counts[0] < bars.length, `${name}: every label fits 308 px, so this bridge checks nothing`);
     assert.ok(counts.at(-1)! > counts[0], `${name}: a wider chart prints no more labels`);
+  }
+});
+
+/** Bridges with a loss, a total of zero, or both. */
+const LOSSES = {
+  "nine effects of which one moved": [-200_000, [10_000, 0, 0, 0, 0, 0, 0, 0, 0]],
+  "one effect": [-200_000, [10_000]],
+  "no effect": [-200_000, []],
+  "loss to profit": [-50_000, [30_000, -20_000, 90_000]],
+  "profit to loss": [50_000, [-30_000, 20_000, -90_000]],
+  "up and down below zero": [-200_000, [10_000, -30_000, 5_000, -4_000, 12_000, -9_000]],
+  "from zero": [0, [10_000, -15_000]],
+  "to zero": [-10_000, [-5_000, 15_000]],
+} satisfies Record<string, [number, number[]]>;
+
+/** Every bridge of LOSSES on its own axis and on the one a grid shares, at a phone's panel width and at a wide one. */
+function* lossPanels() {
+  for (const [name, [prior, amounts]] of Object.entries(LOSSES)) {
+    const bars = bridge(["2025", ...amounts.map((_, i) => `Effect ${i + 1}`), "2026"], prior, amounts);
+    for (const [axis, scale] of Object.entries({ own: undefined, shared: sharedScale([bars]) })) {
+      for (const width of [308, 700]) yield { at: `${name}, ${axis} axis, ${width} px`, bars, scale, width };
+    }
+  }
+}
+
+test("a small bridge with a loss prints both totals and no label within 4 px of another or of another bar", () => {
+  for (const { at, bars, scale, width } of lossPanels()) assertLabelsFit(bars, smallBridge(bars, width, scale), at);
+});
+
+test("the boxes a small bridge's labels are fitted by are the ones the chart drew", (t) => {
+  for (const { at, bars, scale, width } of lossPanels()) {
+    const { chart } = panelChart(bars, width, scale);
+    t.after(() => chart.dispose());
+    const fitted = drawnBars(chart, bars);
+    const { columns, labels } = drawnBoxes(chart);
+    assert.deepEqual([columns.length, labels.length], [bars.length, bars.length], `${at}: a bar or a label is missing`);
+    const near = (what: string, box: Box, drawn: Box) => {
+      for (const side of ["left", "top", "right", "bottom"] as const) {
+        assert.ok(Math.abs(box[side] - drawn[side]) <= 0.2, `${at}: ${what} is fitted at ${side} ${box[side].toFixed(1)} and drawn at ${drawn[side].toFixed(1)}`);
+      }
+    };
+    fitted.forEach(({ bar, label }, i) => {
+      near(`bar ${i + 1}`, bar, columns[i]);
+      near(`the label of bar ${i + 1}`, label, labels[i]);
+    });
   }
 });
 
