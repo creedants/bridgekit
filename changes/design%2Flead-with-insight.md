@@ -1,0 +1,3 @@
+- Results open with the change in sales or margin and the biggest contributing effects. Open How to read these numbers for definitions.
+- On smaller screens, All views takes you straight to any result tab.
+- The home page explains how product grouping changes the price effect. The guide shows the updated results.

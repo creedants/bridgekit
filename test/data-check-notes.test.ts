@@ -261,6 +261,10 @@ class CheckShimText extends CheckShimNode {
 }
 
 class CheckShimElement extends CheckShimNode {
+  get options() {
+    return collectNodes(this, "OPTION");
+  }
+
   tagName: string;
   localName: string;
   attributes = new Map<string, string>();

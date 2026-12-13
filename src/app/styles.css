@@ -14,7 +14,7 @@ h3 { margin: 28px 0 8px; font-size: 21px; line-height: 1.15; letter-spacing: -0.
 p { margin: 0 0 8px; text-wrap: pretty; }
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-.hint { color: var(--text-3); }
+.hint { color: var(--text-2); }
 
 button, .button, select, input:not([type="checkbox"]) {
   font: inherit;
@@ -212,7 +212,42 @@ button.action { justify-content: center; }
 .kpi-label, .kpi-note { color: var(--text-2); }
 .kpi-value { font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -0.025em; min-width: 0; overflow-wrap: anywhere; }
 
-.tabs { display: flex; gap: 22px; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 20px 0 16px; }
+.results-title { font: 600 16px/1.3 var(--font); letter-spacing: 0; }
+.takeaway { margin-bottom: 16px; overflow-wrap: anywhere; }
+.takeaway p:first-child { font: 500 clamp(28px, 3vw, 40px)/1.1 var(--display); letter-spacing: -.03em; margin-bottom: 4px; }
+.takeaway span { color: var(--accent); white-space: nowrap; }
+.takeaway p + p { font-size: 17px; color: var(--text-2); }
+.takeaway + .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
+.results-anchor { container: results / inline-size; }
+@container results (max-width: 46em) {
+  .takeaway + .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .takeaway + .kpis .kpi-value { font-size: 20px; }
+  .takeaway p + p { font-size: 16px; }
+  .title-row { gap: 4px 12px; margin-bottom: 12px; }
+  .title-row .results-title { flex-basis: 100%; }
+  .title-row > span { margin-left: 0; }
+  .title-row .edit-setup { margin-left: auto; }
+  .takeaway p:first-child { text-wrap: balance; }
+  .takeaway + .kpis .kpi { padding-block: 7px; }
+}
+.definitions { font-size: 15px; }
+.definitions summary { cursor: pointer; color: var(--accent); padding: 10px 0; width: fit-content; }
+.definitions p { max-width: 76ch; line-height: 1.55; }
+.view-nav { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); margin: 0 0 16px; }
+.view-picker { display: none; }
+.tabs { display: flex; gap: 22px; overflow-x: auto; }
+@container results (min-width: 70em) {
+  .tabs .group-start { position: relative; margin-left: 20px; }
+  .tabs .group-start::before { content: ""; position: absolute; left: -21px; top: 25%; height: 50%; border-left: 1px solid var(--line); }
+}
+@container results (max-width: 70em) {
+  .view-picker { position: relative; display: flex; flex: none; gap: 6px; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
+  .view-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .view-picker:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tabs { gap: 18px; border-left: 1px solid var(--line); padding-inline: 12px; scroll-padding-inline: 12px; }
+  .tabs button { min-height: 44px; }
+}
+.bridge .hint, .figures p { font-size: 15px; line-height: 1.5; }
 .tabs button { flex: none; border: 0; border-radius: 0; min-height: 36px; padding: 0; color: var(--text-2); background: none; font-size: 15px; }
 .tabs button:hover:not(:disabled) { color: var(--text); background: none; box-shadow: inset 0 -1px var(--line-strong); }
 .tabs button[aria-selected="true"] { color: var(--text); font-weight: 600; box-shadow: inset 0 -3px var(--text); }
@@ -328,7 +363,7 @@ dialog.saved-bridge .total td { font-weight: 600; }
 .bar { display: block; height: 12px; min-width: 1px; }
 
 @media print {
-  .topbar nav, aside, .tabs, .actions, .waterfall button, .notice, .title-row, .policy { display: none !important; }
+  .topbar nav, aside, .view-nav, .definitions, .actions, .waterfall button, .notice, .title-row, .policy { display: none !important; }
   /* Ink grounds do not print unless asked, so the header prints as ink on paper. */
   .topbar { --text: CanvasText; --text-2: CanvasText; --text-3: CanvasText; position: static; padding: 0 0 8px; background: none; }
   .workspace { display: block; }
