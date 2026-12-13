@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { applyFeatureBlocks } from "../scripts/feature-blocks.ts";
 import { percent, signedPercent, signedWhole, whole } from "../src/app/format.ts";
@@ -10,9 +11,9 @@ import { resolveSample } from "../src/synth.ts";
 
 const ORIGIN = "https://pvmbridge.com";
 const GITHUB = "https://github.com/creedants/bridgekit";
-const APP_TITLE = "Price-volume-mix bridge tool | PVM Bridge";
+const APP_TITLE = "Free Price-Volume-Mix Calculator | PVM Bridge";
 const APP_DESCRIPTION =
-  "A price-volume-mix bridge that works across several product attributes at once. Runs in your browser, so your sales file is never uploaded. Free and open source.";
+  "Calculate a sales or margin bridge from Excel or CSV. Compare two periods, explore product mix and export the results. Your file stays in your browser.";
 const TERMS_DESCRIPTION =
   "The terms for using PVM Bridge: the free tool, the open-source license, what we provide and what we do not, and how to contact us.";
 const PRO_FEATURES =
@@ -149,7 +150,7 @@ test("every page names one title, one description and one canonical", () => {
   }
 });
 
-test("every page has its own title and every root page its own description", () => {
+test("every page has its own title and its own description", () => {
   const titles = new Map<string, string>();
   const descriptions = new Map<string, string>();
   for (const page of PAGES) {
@@ -162,9 +163,6 @@ test("every page has its own title and every root page its own description", () 
     );
     titles.set(title, page.file);
 
-    // The app page repeats the home page description by contract, so only the
-    // root pages must each say something of their own.
-    if (page.file.includes("/")) continue;
     const description = descriptionsOf(head)[0];
     assert.ok(
       typeof description === "string" && description.trim() !== "",
@@ -825,6 +823,8 @@ function checkArticle(article: Article, html: string): void {
       url: canonical,
       datePublished: article.published,
       dateModified: datetime,
+      description: descriptionsOf(headOf(file, html))[0],
+      image: `${ORIGIN}/img/og-bridge.png`,
       publisher: { "@id": `${ORIGIN}/#organization`, "@type": "Organization", name: "PVM Bridge", url: `${ORIGIN}/` },
       author: { "@id": `${ORIGIN}/#organization`, "@type": "Organization", name: "PVM Bridge", url: `${ORIGIN}/` },
     },
@@ -1461,4 +1461,28 @@ test("the PVM analysis page links the grouping level from the grouping item", ()
     '<a class="line" href="/grouping-level.html">Why the grouping level changes the price effect</a> <a class="line" href="/method.html">How PVM Bridge handles this</a>',
     "the grouping item does not link the grouping level before the method page: restore both links in that order",
   );
+});
+
+test("the calculator describes a free browser application at its canonical address", () => {
+  const html = readPage("app/index.html");
+  const schema = /<script type="application\/ld\+json">(.+?)<\/script>/.exec(html);
+  assert.ok(schema);
+  const app = JSON.parse(schema[1]);
+  assert.equal(app["@type"], "WebApplication");
+  assert.equal(app.url, ORIGIN + "/app/");
+  assert.equal(app.description, APP_DESCRIPTION);
+  assert.equal(app.offers.price, 0);
+  assert.equal(app.isAccessibleForFree, true);
+});
+
+test("the Excel example contains live formulas and matches the two-product bridge", async () => {
+  const { default: ExcelJS } = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  const file = "price-volume-mix-example.xlsx";
+  assert.ok(readPage("price-volume-mix-analysis.html").includes(`href="/${file}" download`));
+  await workbook.xlsx.readFile(fileURLToPath(new URL("../public/" + file, import.meta.url)));
+  const sheet = workbook.worksheets[0];
+  const rows = ["B12", "B13", "B14", "B15", "B16", "B17", "B18"].map((address) => sheet.getCell(address));
+  assert.ok(rows.every((cell) => cell.formula));
+  assert.deepEqual(rows.map((cell) => cell.result), [300, 10, 150, 50, 510, 210, 0]);
 });

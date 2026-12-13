@@ -167,7 +167,23 @@ test("an html address is read from the extensionless file even when the html nam
   assert.deepEqual(await views(db), [{ path: "/privacy", referrer: "", views: 1 }]);
 });
 
-test("index.html redirects stay redirects", async () => {
+test("page aliases go directly to the final URL and preserve the query", async () => {
+  const { env, db, calls } = bindings({});
+  for (const page of HTML_PAGE) {
+    for (const path of [page.slice(0, -5) + "/", page + "/"]) {
+      const response = await visit(`http://pvmbridge.com${path}?from=guide`, env);
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get("location"), `https://pvmbridge.com${page}?from=guide`);
+    }
+  }
+  const app = await open("/app?sample=sku", env, { method: "HEAD" });
+  assert.equal(app.status, 301);
+  assert.equal(app.headers.get("location"), "/app/?sample=sku");
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await views(db), []);
+});
+
+test("public index aliases redirect permanently and checkout stays with the asset layer", async () => {
   const { env, db, calls } = bindings({
     "/index.html": redirect("/"),
     "/": html(GUIDE),
@@ -179,15 +195,15 @@ test("index.html redirects stay redirects", async () => {
   const home = await open("/index.html", env);
   const appPage = await open("/app/index.html", env);
   const pay = await open("/pay/index.html", env);
-  assert.equal(home.status, 307);
+  assert.equal(home.status, 301);
   assert.equal(home.headers.get("location"), "/");
-  assert.equal(appPage.status, 307);
+  assert.equal(appPage.status, 301);
   assert.equal(appPage.headers.get("location"), "/app/");
   assert.equal(pay.status, 307);
   assert.equal(pay.headers.get("location"), "/pay/");
   assert.deepEqual(
     calls.map((call) => call.pathname),
-    ["/index.html", "/app/index.html", "/pay/index.html"],
+    ["/pay/index.html"],
   );
   assert.deepEqual(await views(db), []);
 });

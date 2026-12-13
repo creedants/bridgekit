@@ -8,9 +8,9 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.45 var(--font); font-variant-numeric: lining-nums tabular-nums; }
-h1, h3 { margin: 0; font-family: var(--display); font-weight: 500; text-wrap: balance; }
+h1, .empty h2, h3 { margin: 0; font-family: var(--display); font-weight: 500; text-wrap: balance; }
 h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.03em; }
-h3 { margin: 28px 0 8px; font-size: 21px; line-height: 1.15; letter-spacing: -0.02em; }
+.empty h2, h3 { margin: 28px 0 8px; font-size: 21px; line-height: 1.15; letter-spacing: -0.02em; }
 p { margin: 0 0 8px; text-wrap: pretty; }
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -375,7 +375,7 @@ dialog.saved-bridge .total td { font-weight: 600; }
 .rollup .hint { flex: 1; margin: 0; }
 .example { margin: 6px 0 8px; }
 .example td { color: var(--text-2); }
-.empty h3 { margin-top: 36px; }
+.empty h2 { margin-top: 36px; }
 .empty .scroll { max-height: none; margin: 6px 0 12px; }
 .empty .scroll .example { margin: 0; }
 .empty p.hint { font-size: 14px; }

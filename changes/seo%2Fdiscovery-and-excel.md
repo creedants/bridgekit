@@ -1,0 +1,3 @@
+- The calculator now appears in the sitemap. The home page, calculator and guides have distinct search descriptions.
+- The formula guide includes a free Excel workbook with the two-product example and a check that the effects add up.
+- Alternate page addresses redirect permanently to the preferred address.
