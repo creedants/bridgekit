@@ -3,16 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Guide: run your first price-volume-mix bridge | PVM Bridge</title>
-    <meta name="description" content="Step by step: what your sales file needs, how to set up attributes, and how to read the bridge, movers, price changes and setup check." />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Guide: run your first price-volume-mix bridge | PVM Bridge" />
-    <meta property="og:description" content="Step by step: what your sales file needs, how to set up attributes, and how to read the bridge, movers, price changes and setup check." />
+    <title>How to Build a Sales Bridge from Excel or CSV | PVM Bridge</title>
+    <meta name="description" content="Prepare sales data, choose product attributes and check a price-volume-mix bridge. Follow the sample from file setup to Excel export." />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How to Build a Sales Bridge from Excel or CSV | PVM Bridge" />
+    <meta property="og:description" content="Prepare sales data, choose product attributes and check a price-volume-mix bridge. Follow the sample from file setup to Excel export." />
     <link rel="canonical" href="https://pvmbridge.com/guide.html" />
     <meta property="og:url" content="https://pvmbridge.com/guide.html" />
     <meta property="og:image" content="https://pvmbridge.com/img/og-bridge.png" />
+    <meta property="og:site_name" content="PVM Bridge" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sample sales bridge showing a 21.7% increase from 2025 to 2026" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Run your first bridge","url":"https://pvmbridge.com/guide.html","datePublished":"2026-10-03","dateModified":"2026-10-31","publisher":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"},"author":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"}}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Run your first bridge","url":"https://pvmbridge.com/guide.html","datePublished":"2026-10-03","image":"https://pvmbridge.com/img/og-bridge.png","description":"Prepare sales data, choose product attributes and check a price-volume-mix bridge. Follow the sample from file setup to Excel export.","dateModified":"2026-12-12","publisher":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"},"author":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"}}]}</script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/newsreader.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/instrument-sans.woff2" />
@@ -36,7 +40,7 @@
         <div class="stage">
           <div class="wrap">
             <h1>Run your first bridge</h1>
-            <p class="date">Updated <time datetime="2026-10-31">31 October 2026</time>.</p>
+            <p class="date">Updated <time datetime="2026-12-12">12 December 2026</time>.</p>
             <p class="sub">From a sales export to a bridge you can defend, in about five minutes. To follow along without a file, <a href="/app/?sample"><span>open the tool with sample data</span></a>.</p>
             <nav class="links" aria-label="On this page">
               <a href="#setup">Setup</a>
@@ -49,6 +53,7 @@
         <section class="wrap">
           <h2>1. Check your file</h2>
           <div class="text">
+            <p>To check the arithmetic first, <a href="/price-volume-mix-analysis.html#excel"><span>try the two-product Excel example</span></a>. For the calculator, start with your sales export.</p>
             <p>Use one row per sales line, or per group of lines. A summarized export works as well as invoice detail, as long as it has these columns:</p>
             <div class="boxed stack needs">
               <table>

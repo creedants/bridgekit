@@ -196,6 +196,7 @@ body:has(#by-model:checked) .read .model { display: block !important; }
 
 /* Home: exact amounts */
 .ledger, .setup, .pair, .pro, .questions { display: grid; grid-template-columns: 1fr 1.9fr; align-items: start; gap: var(--gap); }
+.context > a { display: block; width: fit-content; margin-top: var(--half); }
 .context p { margin: var(--half) 0; color: var(--paper-text); }
 .context .source { margin: 0; font-size: var(--label); }
 .context a + .source { margin: var(--unit) 0 6px; padding-top: var(--unit); border-top: 1px solid var(--paper-rule); }

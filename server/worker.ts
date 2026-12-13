@@ -472,6 +472,19 @@ open.get("/assets/*", async (c) => serveCompressedWasm(c.req.raw, c.env.ASSETS))
 /** The asset layer redirects these names to the same file without `.html`. */
 export const HTML_PAGE = new Set(["/guide.html", "/method.html", "/privacy.html", "/terms.html", "/price-volume-mix-analysis.html", "/grouping-level.html"]);
 
+// Resolve known page aliases before the asset layer can issue a temporary redirect.
+const PAGE_ALIASES = new Map([
+  ["/index.html", "/"],
+  ["/app", "/app/"],
+  ["/app/index.html", "/app/"],
+]);
+for (const page of HTML_PAGE) {
+  const short = page.slice(0, -".html".length);
+  PAGE_ALIASES.set(short, page);
+  PAGE_ALIASES.set(short + "/", page);
+  PAGE_ALIASES.set(page + "/", page);
+}
+
 /** The hosts a local run answers on, where plain http is the normal address. */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
@@ -486,10 +499,10 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 export function canonicalAddress(request: Request): URL | null {
   const url = new URL(request.url);
   const https = url.protocol === "http:" && !LOCAL_HOSTS.has(url.hostname);
-  const page = (request.method === "GET" || request.method === "HEAD") && HTML_PAGE.has(`${url.pathname}.html`);
+  const page = request.method === "GET" || request.method === "HEAD" ? PAGE_ALIASES.get(url.pathname) : undefined;
   if (!https && !page) return null;
   if (https) url.protocol = "https:";
-  if (page) url.pathname = `${url.pathname}.html`;
+  if (page) url.pathname = page;
   return url;
 }
 

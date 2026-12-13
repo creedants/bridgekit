@@ -5,26 +5,17 @@ const CONFIG = new URL("../vite.config.ts", import.meta.url);
 const SITEMAP = new URL("../public/sitemap.xml", import.meta.url);
 const KNOWN_SPREAD = '...(env.VITE_WORKSPACES === "1" ? { pay: resolve(import.meta.dirname, "pay/index.html") } : {})';
 
-/**
- * Build inputs deliberately omitted from this sitemap. The app has no canonical
- * in this change, and pay belongs to Part 2. Sitemap exclusion does not block
- * crawling or indexing.
- */
-const EXCLUDED = new Map([
-  // app/index.html is a client-rendered shell with no description, and it is
-  // outside the files this ticket may change, so it cannot carry a canonical.
-  ["app/index.html", "client-rendered tool shell, no description, and app/index.html cannot carry a canonical from this ticket"],
-  // pay/index.html ships only when VITE_WORKSPACES=1, and Part 2 owns its copy.
-  ["pay/index.html", "Part 2 build only"],
-]);
+// Checkout is conditional and is not a search landing page.
+const EXCLUDED = new Set(["pay/index.html"]);
 
 // A page's date changes when its content does, and must match the date line the page shows.
 const LASTMOD = new Map([
-  ["index.html", "2026-10-31"],
-  ["method.html", "2026-10-31"],
-  ["guide.html", "2026-10-31"],
-  ["price-volume-mix-analysis.html", "2026-10-31"],
-  ["grouping-level.html", "2026-10-31"],
+  ["app/index.html", "2026-12-12"],
+  ["index.html", "2026-12-12"],
+  ["method.html", "2026-12-12"],
+  ["guide.html", "2026-12-12"],
+  ["price-volume-mix-analysis.html", "2026-12-12"],
+  ["grouping-level.html", "2026-12-12"],
   ["privacy.html", "2026-10-28"],
   ["terms.html", "2026-10-28"],
 ]);

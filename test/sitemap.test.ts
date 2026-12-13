@@ -11,6 +11,7 @@ const ORIGIN = "https://pvmbridge.com";
 const SOCIAL_IMAGE = `${ORIGIN}/img/og-bridge.png`;
 const PAGE_FILES = readdirSync(ROOT)
   .filter((name) => name.endsWith(".html"))
+  .concat("app/index.html")
   .sort();
 
 function committedSitemap(): string {
@@ -20,6 +21,7 @@ function committedSitemap(): string {
 }
 
 function ownAddress(file: string): string {
+  if (file === "app/index.html") return `${ORIGIN}/app/`;
   return file === "index.html" ? `${ORIGIN}/` : `${ORIGIN}/${file}`;
 }
 
@@ -49,6 +51,7 @@ function fileOfAddress(address: string): string {
     `${address} is not under ${ORIGIN}: sitemap addresses are ${ORIGIN}/ and ${ORIGIN}/<page>.html`,
   );
   const path = address.slice(ORIGIN.length + 1);
+  if (path === "app/") return "app/index.html";
   if (path === "") return "index.html";
   assert.ok(
     path.endsWith(".html") && !path.includes("/"),
@@ -147,11 +150,11 @@ test("the generator refuses a page the sitemap includes with no last-modified da
 test("the generator refuses a last-modified date that is not a real calendar date", () => {
   const source = readFileSync(fileURLToPath(new URL("../scripts/sitemap.mjs", import.meta.url)), "utf8");
   for (const bad of ["2026-02-30", "2026-13-01", "2026-1-1"]) {
-    const edit = (text: string): string => text.replace('["guide.html", "2026-10-31"]', `["guide.html", "${bad}"]`);
+    const edit = (text: string): string => text.replace(/\["guide\.html", "[0-9-]+"\]/, `["guide.html", "${bad}"]`);
     assert.notEqual(
       edit(source),
       source,
-      `scripts/sitemap.mjs has no ["guide.html", "2026-10-31"] entry to change to ${bad}: this test edits that entry`,
+      `scripts/sitemap.mjs has no guide.html date entry to change to ${bad}: this test edits that entry`,
     );
     const run = runGeneratorOn(configWithInputBlock().lines.join("\n"), edit);
     assert.equal(
@@ -187,13 +190,13 @@ test("the generator refuses a last-modified date for a page the sitemap leaves o
   assert.equal(run.sitemap, SENTINEL, "the generator replaced public/sitemap.xml on a run it refused");
 });
 
-test("every root page names exactly one absolute canonical", () => {
+test("every public page names exactly one absolute canonical", () => {
   for (const file of PAGE_FILES) {
     canonicalOf(file);
   }
 });
 
-test("each root page names its own address as canonical and og:url", () => {
+test("each public page names its own address as canonical and og:url", () => {
   for (const file of PAGE_FILES) {
     const address = ownAddress(file);
     const canonical = canonicalOf(file);
@@ -229,7 +232,7 @@ test("every sitemap address is one page's canonical and every page appears once"
   }
 });
 
-test("the root pages and the sitemap addresses name the same files", () => {
+test("the public pages and the sitemap addresses name the same files", () => {
   const listed = new Map(sitemapAddresses().map((address) => [fileOfAddress(address), address]));
   for (const file of PAGE_FILES) {
     assert.ok(

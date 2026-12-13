@@ -16,7 +16,8 @@
     // The extensionless paths are where those .html files redirect. A direct
     // visit has to be listed here or the Worker never sees it. /404 is here
     // because the asset layer would otherwise answer it 200 from 404.html.
-    "run_worker_first": ["/api/*", "/", "/*.html", "/404", "/guide", "/method", "/privacy", "/terms", "/price-volume-mix-analysis", "/grouping-level", "/app/*", "/assets/*.wasm"]
+    "run_worker_first": ["/api/*", "/", "/*.html", "/404", "/guide", "/method", "/privacy", "/terms", "/price-volume-mix-analysis", "/grouping-level", "/app", "/app/*",
+      "/guide/", "/method/", "/privacy/", "/terms/", "/price-volume-mix-analysis/", "/grouping-level/", "/*.html/", "/assets/*.wasm"]
   },
   "d1_databases": [
     {

@@ -3,16 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Price-volume-mix analysis: formulas, a worked example and six common mistakes</title>
-    <meta name="description" content="What price-volume-mix (PVM) analysis is, the formulas for each effect, a worked example you can check by hand, and the mistakes that make a bridge misleading." />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Price-volume-mix analysis: formulas, a worked example and six common mistakes" />
-    <meta property="og:description" content="What price-volume-mix (PVM) analysis is, the formulas for each effect, a worked example you can check by hand, and the mistakes that make a bridge misleading." />
+    <title>Price-Volume-Mix Analysis: Formulas and Excel Example</title>
+    <meta name="description" content="Learn price, volume and mix variance formulas with a two-product sales bridge. Download the free Excel example, check the totals and avoid six common mistakes." />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Price-Volume-Mix Analysis: Formulas and Excel Example" />
+    <meta property="og:description" content="Learn price, volume and mix variance formulas with a two-product sales bridge. Download the free Excel example, check the totals and avoid six common mistakes." />
     <link rel="canonical" href="https://pvmbridge.com/price-volume-mix-analysis.html" />
     <meta property="og:url" content="https://pvmbridge.com/price-volume-mix-analysis.html" />
     <meta property="og:image" content="https://pvmbridge.com/img/og-bridge.png" />
+    <meta property="og:site_name" content="PVM Bridge" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sample sales bridge showing a 21.7% increase from 2025 to 2026" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Price-volume-mix analysis: formulas, a worked example and six common mistakes","url":"https://pvmbridge.com/price-volume-mix-analysis.html","datePublished":"2026-10-03","dateModified":"2026-10-31","publisher":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"},"author":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"}}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Price-volume-mix analysis: formulas, a worked example and six common mistakes","url":"https://pvmbridge.com/price-volume-mix-analysis.html","datePublished":"2026-10-03","image":"https://pvmbridge.com/img/og-bridge.png","description":"Learn price, volume and mix variance formulas with a two-product sales bridge. Download the free Excel example, check the totals and avoid six common mistakes.","dateModified":"2026-12-12","publisher":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"},"author":{"@id":"https://pvmbridge.com/#organization","@type":"Organization","name":"PVM Bridge","url":"https://pvmbridge.com/"}}]}</script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/newsreader.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/instrument-sans.woff2" />
@@ -36,7 +40,7 @@
         <div class="stage">
           <div class="wrap">
             <h1>Price-volume-mix analysis: formulas, a worked example and six common mistakes</h1>
-            <p class="date">Updated <time datetime="2026-10-31">31 October 2026</time>.</p>
+            <p class="date">Updated <time datetime="2026-12-12">12 December 2026</time>.</p>
             <p class="sub">Price-volume-mix analysis, or PVM, explains why sales changed between two periods. It splits the change into how much you sold, what you sold, and what you charged for it.</p>
           </div>
         </div>
@@ -44,12 +48,13 @@
         <section class="wrap">
           <h2>The question it answers</h2>
           <div class="text">
+            <nav class="links" aria-label="On this page"><a href="#example">Worked example</a><a href="#formulas">Formulas</a><a href="#excel">Excel download</a></nav>
             <p>Sales went from 300 to 510. Was that because you sold more units, because customers moved to more expensive products, or because you raised prices? Each answer leads to a different decision, and the total alone cannot tell them apart.</p>
           </div>
         </section>
 
         <section class="wrap">
-          <h2>A worked example</h2>
+          <h2 id="example">A worked example</h2>
           <div class="text">
             <div class="boxed">
               <table>
@@ -73,7 +78,7 @@
         </section>
 
         <section class="wrap">
-          <h2>The three effects</h2>
+          <h2 id="formulas">Price, volume and mix formulas</h2>
           <div class="text">
             <p>For each product, take units <code>q</code> and price <code>p</code> in the prior period (0) and the current period (1). <code>P0</code> is the prior average price across all products.</p>
             <div class="boxed stack">
@@ -105,10 +110,12 @@
         </section>
 
         <section class="wrap">
-          <h2>Doing it in a spreadsheet</h2>
+          <h2 id="excel">Price-volume-mix analysis in Excel</h2>
           <div class="text">
-            <p>For a few dozen products, a spreadsheet works well: one row per product, columns for units and sales in each period, and the three formulas above. It gets hard when the file has hundreds of thousands of rows, when products are combinations of attributes, or when the analysis is rebuilt by hand every month.</p>
-            <p>PVM Bridge does the same arithmetic in your browser, across several attributes at once, and exports a workbook with the formulas in it so the result can still be checked in a spreadsheet.</p>
+            <p class="links"><a href="/price-volume-mix-example.xlsx" download><span>Download the two-product Excel example (.xlsx)</span></a></p>
+            <p>Change the blue cells for products sold in both periods. The sheet calculates each effect and checks that they add up to the change in sales.</p>
+            <p>Try changing B’s current units in cell D7 from 20 to 10. Both products now sell the same quantities as last period. Volume and mix fall to zero, leaving just the 10 from A’s price increase.</p>
+            <p>For a larger file or products with multiple attributes, use the <a href="/app/"><span>price-volume-mix calculator</span></a>. The <a href="/guide.html#setup"><span>setup guide</span></a> shows how to map your columns.</p>
           </div>
         </section>
 
