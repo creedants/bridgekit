@@ -1110,6 +1110,9 @@ async function setupFold(browser, origin) {
   console.log("ok  setup fold: a bridge takes the full width with the setup out of reach, and Edit setup brings it back as it was");
 }
 
+/** Two frames on, the page has been laid out again and whatever watches a size has been told. */
+const LAID_OUT = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))";
+
 /**
  * A tab's panel is short until its figures load, which pulls the page up for a moment. On a phone with enlarged text
  * the browser puts the page back once the first tabs have loaded, unless the tool scrolls while the page is short.
@@ -1122,7 +1125,9 @@ async function placeKept(browser) {
     const before = await browser.evalJs("scrollY");
     // A real key press would make the tool ask before the next page opens, and nothing here answers.
     await browser.evalJs("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
-    await browser.sleep(900);
+    // Some tabs draw a table before its rows arrive, so every table has to hold a figure.
+    await browser.waitFor("(() => { const tables = [...document.querySelectorAll('[role=tabpanel] table')]; return tables.length > 0 && tables.every((table) => table.querySelector('tbody td.num')); })()");
+    await browser.evalJs(LAID_OUT);
     const [tab, after] = JSON.parse(await browser.evalJs("JSON.stringify([document.querySelector('[role=tab][aria-selected=true]').textContent, scrollY])"));
     if (tab !== label || Math.abs(after - before) > 1) fail(`place kept: Right Arrow opened ${tab}, expected ${label}, and moved the page from ${before} to ${after}`);
   }
@@ -1153,7 +1158,7 @@ async function headerClear(browser, origin) {
         };
         for (const sheet of document.styleSheets) enlarge(sheet.cssRules);
       })()`);
-      await browser.sleep(300);
+      await browser.evalJs(LAID_OUT);
     }
     const clear = async (what, selector) => {
       const at = JSON.parse(
@@ -1172,8 +1177,7 @@ async function headerClear(browser, origin) {
     await browser.evalJs("document.querySelector('.edit-setup').click()");
     await clear("Edit setup", "aside select");
     await browser.evalJs("window.smokeTitle = document.querySelector('.results-title'); scrollTo(0, 0); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }))");
-    await browser.waitFor(`document.querySelector('.results-title') !== window.smokeTitle && ${ready}`);
-    await browser.sleep(200);
+    await browser.waitFor(`document.querySelector('.results-title') !== window.smokeTitle && document.activeElement === document.querySelector('.results-title') && ${ready}`);
     await clear("Ctrl+Enter", ".results-title");
     if (text !== 1) await placeKept(browser);
   }
