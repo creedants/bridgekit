@@ -193,7 +193,10 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
         )}
       </div>
       <div className="takeaway" id={ids + "story"}>
-        <p>{story.headline}{changePercent && shown.current !== shown.prior && <span> ({changePercent})</span>}</p>
+        <p>
+          {story.headline}
+          {changePercent && shown.current !== shown.prior && <> <span>({changePercent})</span></>}
+        </p>
         {story.detail && <p>{story.detail}</p>}
       </div>
       <div className="kpis">
