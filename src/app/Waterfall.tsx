@@ -543,7 +543,9 @@ export function Waterfall(props: {
           </button>
         }
       />
+      {/* Replay the reveal when mix steps combine or expand, keeping the checkbox focused. */}
       <BridgeChart
+        key={bars.length}
         bars={bars}
         priorSales={props.result.priorSales}
         onSelect={props.onSelect}
