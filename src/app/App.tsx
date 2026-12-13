@@ -942,6 +942,7 @@ export function App() {
       ) : starting || !setup ? (
         <main className="empty">
           <h1>Load a sales file</h1>
+          <p>Compare two periods to see how price, volume and product mix changed your sales or margin.</p>
           <p>
             <span className="fine-pointer">Drop a CSV or Excel file anywhere on this page, or paste cells copied from a spreadsheet (Ctrl+V), one row per sales line. It needs a period or date column, units, sales, and the product attributes you want in the bridge.</span>
             <span className="coarse-pointer">Choose a CSV or Excel file with one row per sales line. It needs a period or date column, units, sales, and the product attributes you want in the bridge.</span>
@@ -953,7 +954,7 @@ export function App() {
           <p className="hint">
             The file is read inside this browser tab. <a href="/privacy.html">It is not uploaded.</a>
           </p>
-          <h3>What the file should look like</h3>
+          <h2>What the file should look like</h2>
           <div className="scroll">
             <table className="example">
               <thead>
