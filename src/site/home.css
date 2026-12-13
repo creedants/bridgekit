@@ -231,7 +231,6 @@ aside h3 { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--pape
 .gauge { height: 18px; background: var(--ink-rule); }
 .gauge i { display: block; height: 100%; background: var(--lime); }
 .gaps b { color: var(--paper); }
-.also { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 32px; color: var(--ink-text); font-size: var(--label); }
 
 /* Home: plans */
 .free { display: flex; align-items: center; gap: var(--unit); }
@@ -311,7 +310,6 @@ aside h3 { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--pape
   .bands dd { grid-template-columns: 1fr 3.385em; gap: 6px; }
   .gaps .feature { margin-top: 24px; }
   .feature strong { font-size: 34px; }
-  .also { gap: 4px 16px; margin-top: 24px; }
 
   .free { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; }
   .free strong { font-size: 30px; }

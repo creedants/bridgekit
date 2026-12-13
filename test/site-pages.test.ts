@@ -18,7 +18,7 @@ const TERMS_DESCRIPTION =
 const PRO_FEATURES =
   "Planned features include saved workspaces across devices, shared setups for a team, PowerPoint export and AI commentary on each bridge.";
 const PRICING_TEXT =
-  `Free $0 The whole tool. No row limit. Open the tool → Pro is planned. $19 per user per month, expected No launch date yet. ${PRO_FEATURES} AI commentary would send the bridge totals, never your file, to Anthropic's Claude. See the privacy page Follow on GitHub`;
+  `Free $0 The whole tool. No row limit. Open the tool → Pro is planned. $19 per user per month, expected ${PRO_FEATURES} AI commentary would send the bridge totals, never your file, to Anthropic's Claude. See the privacy page Follow on GitHub`;
 
 type Page = { file: string; address: string };
 
@@ -752,14 +752,10 @@ test("the home page names price-volume-mix (PVM) analysis above the headline", (
   );
 });
 
-test("the home page names the parts of the tool it does not describe", () => {
-  const also = /<p class="also">([\s\S]*?)<\/p>/.exec(readPage("index.html"));
-  assert.ok(also, 'index.html has no <p class="also"> line');
-  assert.equal(
-    collapseSpaces(also[1].replace(/<[^>]+>/g, "")),
-    "Also Accounts Trend Unmatched Setup check Small bridges Report download",
-    "index.html names other parts of the tool: list the ones the page does not describe",
-  );
+test("the home page keeps the short introduction and omits redundant copy", () => {
+  const text = textOf(readPage("index.html"));
+  assert.match(text, /Free\. No account\./);
+  assert.doesNotMatch(text, /Also Accounts Trend|Your file stays in your browser|A bridge is a chart|No launch date yet|Who runs it/);
 });
 
 const SITE_PAGES = [
@@ -1127,17 +1123,15 @@ const AI_WORKSPACE_BUILDS = [true, false].flatMap((ai) =>
   [true, false].map((workspaces) => ({ ai, workspaces })),
 );
 
-test("the Pro plan says it has no launch date and where AI commentary sends data", () => {
+test("the Pro plan says it is planned and where AI commentary sends data", () => {
   for (const flags of AI_WORKSPACE_BUILDS) {
     const build = JSON.stringify(flags);
     const pricing = pricingOf(applyFeatureBlocks(readPage("index.html"), flags));
     const text = textOf(pricing);
     const planned = text.indexOf("Pro is planned.");
     const price = text.indexOf("$19 per user per month, expected");
-    const when = text.indexOf("No launch date yet.");
     assert.ok(planned !== -1, `the Pro plan in the ${build} build does not say it is planned`);
     assert.ok(price > planned, `the Pro plan in the ${build} build lost its price`);
-    assert.ok(when > price, `the Pro plan in the ${build} build does not say No launch date yet. after the price`);
     assert.ok(
       text.includes("AI commentary would send the bridge totals, never your file, to Anthropic's Claude."),
       `the Pro plan in the ${build} build reads "${text}": say what AI commentary sends`,
