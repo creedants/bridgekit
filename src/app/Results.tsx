@@ -10,6 +10,7 @@ import {
 } from "../engine.ts";
 import { roundEffects, shownTotal, type RoundedBridge } from "../summary.ts";
 import { matchedPercent, shareOfPrior, signedPercent, signedWhole, whole } from "./format.ts";
+import { bridgeStory } from "./bridgeStory.ts";
 import { terms, type Terms } from "./report.ts";
 import type { Setup } from "./setup.ts";
 import { Accounts, accountGuess } from "./results/Accounts.tsx";
@@ -53,11 +54,15 @@ type Tab = "bridge" | "movers" | "accounts" | "price" | "gaps" | "trend" | "unma
 
 /** The key terms under the KPI row, so a reader meets each word where it first appears. */
 export const resultTerms = (t: Terms, config: BridgeConfig) =>
-  `Like-for-like price: The price change on configurations sold in both periods. Configuration: One combination of attribute values, such as A-100, Large, Red. ${t.volumeNote} ${t.mixNote}${
+  [
+    "Like-for-like price: The price change on configurations sold in both periods.",
+    "Configuration: One combination of attribute values, such as A-100, Large, Red.",
+    t.volumeNote,
+    t.mixNote,
     config.newAndDiscontinued === "full"
-      ? " With Full sales selected, Volume and Mix cover continuing configurations only, using prior averages from those configurations."
-      : ""
-  }`;
+      ? "With Full sales selected, Volume and Mix cover continuing configurations only, using prior averages from those configurations."
+      : "",
+  ].filter(Boolean).join("\n");
 
 /** What the short words in charts stand for. */
 export const CHART_TERMS =
@@ -135,6 +140,8 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
   const [combineMix, setCombineMix] = useState(mixCount > 4);
 
   const change = result.currentSales - result.priorSales;
+  const story = bridgeStory(measureName(config), result.effects, shown);
+  const changePercent = signedPercent(shareOfPrior(change, result.priorSales));
   const priceEffect = result.effects.filter((e) => e.key.startsWith("price")).reduce((sum, e) => sum + e.value, 0);
   const exact = result.coverage.find((c) => c.level === config.levels.length)?.share ?? 0;
   // Every reported coverage row sits at the full configuration, so the matched share is complete
@@ -176,7 +183,7 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
   return (
     <>
       <div className="title-row">
-        <h1 className="results-title" tabIndex={-1}>Price-volume-mix bridge</h1>
+        <h1 className="results-title" tabIndex={-1} aria-describedby={ids + "story"}>Price-volume-mix bridge</h1>
         <span>{config.prior} to {config.current}</span>
         {props.setup && (
           <button className="edit-setup" aria-expanded={props.setup.open} aria-controls={props.setup.id} onClick={props.setup.onToggle}>
@@ -185,40 +192,62 @@ export function Results(props: { run: Run; query: () => Promise<Query> } & Names
           </button>
         )}
       </div>
+      <div className="takeaway" id={ids + "story"}>
+        <p>
+          {story.headline}
+          {changePercent && shown.current !== shown.prior && <> <span>({changePercent})</span></>}
+        </p>
+        {story.detail && <p>{story.detail}</p>}
+      </div>
       <div className="kpis">
         <Kpi label={`${measureName(config)} ${config.prior}`} value={whole(shown.prior)} />
         <Kpi label={`${measureName(config)} ${config.current}`} value={whole(shown.current)} />
-        <Kpi label="Change" value={signedWhole(shown.current - shown.prior)} note={signedPercent(shareOfPrior(change, result.priorSales))} />
         <Kpi label="Like-for-like price" value={signedWhole(shownTotal(shown, result.effects, "price"))} note={signedPercent(shareOfPrior(priceEffect, result.priorSales))} />
         <Kpi label="Matched exactly" value={matchedPercent(exact, complete)} note={t.exactNote} />
       </div>
-      <p className="hint">{resultTerms(t, config)}</p>
+      <details className="definitions">
+        <summary>How to read these numbers</summary>
+        <div className="hint">
+          {resultTerms(t, config).split("\n").map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      </details>
 
-      <div className="tabs" role="tablist" aria-label="Result views">
-        {tabs.map((entry, i) => (
-          <button
-            key={entry.id}
-            ref={(el) => {
-              tabEls.current[i] = el;
-            }}
-            role="tab"
-            id={tabId(entry.id)}
-            aria-selected={tab === entry.id}
-            aria-controls={panelId}
-            // The roving tabindex follows the selection, so the strip needs no second focus state.
-            tabIndex={tab === entry.id ? 0 : -1}
-            onClick={() => openTab(entry.id)}
-            onKeyDown={(e) => {
-              const next = tabAfterKey(e.key, i, tabs.length);
-              if (next === null) return;
-              // Home, End and the arrows would move the page or the strip without this.
-              e.preventDefault();
-              openTab(tabs[next].id);
-            }}
-          >
-            {entry.label}
-          </button>
-        ))}
+      <div className="view-nav">
+        <label className="view-picker">
+          All views <span aria-hidden="true">⌄</span>
+          <select value={tab} onChange={(e) => openTab(e.target.value as Tab)}>
+            {tabs.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <div className="tabs" role="tablist" aria-label="Result views">
+          {tabs.map((entry, i) => (
+            <button
+              key={entry.id}
+              ref={(el) => {
+                tabEls.current[i] = el;
+              }}
+              role="tab"
+              className={entry.id === "price" || entry.id === "unmatched" ? "group-start" : undefined}
+              id={tabId(entry.id)}
+              aria-selected={tab === entry.id}
+              aria-controls={panelId}
+              // The roving tabindex follows the selection, so the strip needs no second focus state.
+              tabIndex={tab === entry.id ? 0 : -1}
+              onClick={() => openTab(entry.id)}
+              onKeyDown={(e) => {
+                const next = tabAfterKey(e.key, i, tabs.length);
+                if (next === null) return;
+                // Home, End and the arrows would move the page or the strip without this.
+                e.preventDefault();
+                openTab(tabs[next].id);
+              }}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* The Trend, Setup check and Data check panels hold no control of their own, so the panel is their Tab stop. */}

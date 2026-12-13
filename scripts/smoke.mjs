@@ -3096,8 +3096,8 @@ const PHONE = /** @type {const} */ ({ size: [360, 2400], bleed: true });
  */
 const PICTURES = [
   { name: "g-bridge", page: APP, size: GUIDE, crop: ".bridge .figures", avifBytes: 54_000, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
-  { name: "g-price", page: APP, size: GUIDE, crop: ".tabs, [role='tabpanel'] .kpis, .distribution, .distribution + .hint", avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
-  { name: "g-setup", page: APP, size: GUIDE, crop: ".tabs, .narrow-wide, .narrow-wide + .hint", avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
+  { name: "g-price", page: APP, size: GUIDE, crop: ".view-nav, [role='tabpanel'] .kpis, .distribution, .distribution + .hint", avifBytes: 46_000, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
+  { name: "g-setup", page: APP, size: GUIDE, crop: ".view-nav, .narrow-wide, .narrow-wide + .hint", avifBytes: 34_000, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
   { name: "g-bridge-phone", page: APP, ...PHONE, crop: ".steps thead, .steps .chosen, .steps .why-row", avifBytes: 17_700, show: tab("Bridge", "!!document.querySelector('.waterfall canvas')") },
   { name: "g-price-phone", page: APP, ...PHONE, size: [428, 2400], crop: ".distribution tr > :nth-child(-n+3)", avifBytes: 12_200, show: tab("Price changes", "!!document.querySelector('.distribution tbody tr')") },
   { name: "g-setup-phone", page: APP, ...PHONE, crop: ".narrow-wide tr > :nth-child(-n+3)", avifBytes: 12_200, show: tab("Setup check", "!!document.querySelector('.narrow-wide tbody tr')") },
